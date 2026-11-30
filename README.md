@@ -18,6 +18,10 @@ python3 -m http.server 8000
 
 Any static server works (`npx serve`, nginx, etc.).
 
+## Play online
+
+**https://delta030737-pixel.github.io/hinode-one-year-one-heart/** — works on PC, Mac, phones and tablets; no sign-up. Saves stay in your own browser.
+
 ## Deploy to GitHub Pages
 
 **Automatic (recommended):** push this folder to the `main` branch of a GitHub repository, then in
