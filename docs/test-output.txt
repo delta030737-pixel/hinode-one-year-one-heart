@@ -1,0 +1,48 @@
+✓ Calendar: year is 366 days (Apr 2027–Mar 2028 includes Feb 29) 
+✓ Calendar: day 0 is Thu Apr 1 2027 
+✓ Calendar: last day is Mar 31 2028 
+✓ Calendar: leap year handling 
+✓ Calendar: month lengths sum correctly 
+✓ Calendar: weekends & holidays are not school days 
+✓ Calendar: seasons 
+✓ Seed: same seed → same world 
+✓ Seed: different seeds → different worlds 
+✓ Seed: weather & schedule deterministic 
+✓ Seed: full playthrough reproducible 
+✓ Seed: daily opportunities vary and are deterministic 
+✓ Loop: three slots per day, day advances 
+✓ Loop: diary written every day and reflects events 
+✓ Stats: gains, soft cap, cap at 100 
+✓ Stats: repetition reduces gains 
+✓ Energy: insufficient energy blocks action; rest restores 
+✓ Money: job pays, shop costs, cannot overspend 
+✓ Activities: requirements enforced (stat/item gates) 
+✓ Mood: separate from affection; tone evaluation is mood-dependent 
+✓ Mood: no single always-best tone 
+✓ Mood: evolves over time and recovers (vibe decays) 
+✓ Affection: mood multiplier applies 
+✓ Affection: stages require milestones, not just points 
+✓ Affection: AP slows near next-stage gate without milestone 
+✓ Memory: stored once, retrieved for dialogue conditions 
+✓ Memory: broken promise remembered and penalised; kept promise rewarded 
+✓ Memory: gift of known favourite creates "remembered" memory 
+✓ Dialogue: all talks & events run to completion without errors (random choices) 
+✓ Dialogue: content volume 
+✓ Schedule: Hinode not available everywhere; varies by day type 
+✓ Fairness: umbrella milestone forces a rain shower if the sky refuses 
+✓ Schedule: in-class during school mornings, away during exam trip 
+✓ Endings: all six reachable via determineEnding 
+✓ Balance: thoughtful play reaches Marriage on most seeds 
+✓ Balance: neglect → Missed Connection or Good Friends 
+✓ Balance: random play does not trivially reach Marriage 
+✓ Balance: always-wrong answers cap the relationship (Understanding gate) 
+✓ Balance: a decent (65% right) player can still reach Engaged or Marriage 
+✓ Balance: cannot max every stat in one year 
+✓ NG+: meta records run, stars, unlocks apply to next run 
+✓ NG+: permanent unlocks separate from run data 
+✓ Save: serialize/deserialize roundtrip mid-run 
+✓ Save: corrupted / invalid saves rejected 
+
+Outcomes: {"thoughtful 0":"marriage","thoughtful 1":"marriage","thoughtful 2":"marriage","thoughtful 3":"marriage","thoughtful 4":"marriage","thoughtful 5":"marriage","thoughtful 6":"marriage","thoughtful 7":"marriage","thoughtful 8":"marriage","thoughtful 9":"marriage","thoughtful 10":"marriage","thoughtful 11":"marriage","neglect":"missed","random 0":"dating","random 1":"first_love","random 2":"first_love","random 3":"dating","random 4":"first_love","random 5":"first_love","cold 0":"good_friends","cold 1":"good_friends","cold 2":"good_friends","decent 0":"marriage","decent 1":"marriage","decent 2":"marriage","decent 3":"marriage"}
+
+44 passed, 0 failed

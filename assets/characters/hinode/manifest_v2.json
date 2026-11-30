@@ -1,0 +1,226 @@
+{
+ "faces/x_smile": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_wink": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_open": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_flustered": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_angry": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_teary": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_sleepy": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_love": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_tease": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_gloom": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_shy": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_sulk": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_cry": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_doze": {
+  "w": 187,
+  "h": 201
+ },
+ "faces/x_heart": {
+  "w": 187,
+  "h": 201
+ },
+ "outfits/uniform_front": {
+  "w": 92,
+  "h": 217
+ },
+ "outfits/uniform_side": {
+  "w": 87,
+  "h": 214
+ },
+ "outfits/uniform_back": {
+  "w": 95,
+  "h": 216
+ },
+ "outfits/yukata_front": {
+  "w": 81,
+  "h": 215
+ },
+ "outfits/yukata_side": {
+  "w": 70,
+  "h": 214
+ },
+ "outfits/yukata_back": {
+  "w": 55,
+  "h": 219
+ },
+ "outfits/winter_front": {
+  "w": 92,
+  "h": 217
+ },
+ "outfits/winter_back": {
+  "w": 75,
+  "h": 219
+ },
+ "outfits/coat_front": {
+  "w": 85,
+  "h": 215
+ },
+ "outfits/coat_side": {
+  "w": 74,
+  "h": 219
+ },
+ "outfits/coat_back": {
+  "w": 49,
+  "h": 219
+ },
+ "chibi/c_stand": {
+  "w": 78,
+  "h": 112
+ },
+ "chibi/c_happy": {
+  "w": 75,
+  "h": 113
+ },
+ "chibi/c_walk": {
+  "w": 90,
+  "h": 114
+ },
+ "chibi/c_sit_happy": {
+  "w": 103,
+  "h": 97
+ },
+ "chibi/c_sleep": {
+  "w": 115,
+  "h": 82
+ },
+ "icons2/heart": {
+  "w": 44,
+  "h": 38
+ },
+ "icons2/heart_broken": {
+  "w": 44,
+  "h": 36
+ },
+ "icons2/heart_soft": {
+  "w": 42,
+  "h": 36
+ },
+ "icons2/question": {
+  "w": 28,
+  "h": 39
+ },
+ "icons2/exclaim": {
+  "w": 22,
+  "h": 42
+ },
+ "icons2/notes": {
+  "w": 50,
+  "h": 40
+ },
+ "icons2/drops": {
+  "w": 40,
+  "h": 44
+ },
+ "icons2/drop": {
+  "w": 26,
+  "h": 46
+ },
+ "icons2/sparkle": {
+  "w": 37,
+  "h": 42
+ },
+ "icons2/drops_blue": {
+  "w": 34,
+  "h": 39
+ },
+ "icons2/anger": {
+  "w": 40,
+  "h": 41
+ },
+ "icons2/cloud": {
+  "w": 45,
+  "h": 41
+ },
+ "ui2/heart": {
+  "w": 46,
+  "h": 48
+ },
+ "ui2/gift": {
+  "w": 46,
+  "h": 49
+ },
+ "ui2/letter": {
+  "w": 48,
+  "h": 48
+ },
+ "ui2/book": {
+  "w": 47,
+  "h": 42
+ },
+ "ui2/calendar": {
+  "w": 44,
+  "h": 47
+ },
+ "ui2/house": {
+  "w": 52,
+  "h": 46
+ },
+ "ui2/speech": {
+  "w": 49,
+  "h": 43
+ },
+ "cg/classroom_smile": {
+  "w": 362,
+  "h": 420
+ },
+ "cg/hands_clasped": {
+  "w": 261,
+  "h": 410
+ },
+ "cg/desk_nap": {
+  "w": 431,
+  "h": 410
+ },
+ "cg/festival_night": {
+  "w": 128,
+  "h": 134
+ },
+ "cg/kimono": {
+  "w": 108,
+  "h": 134
+ },
+ "cg/kiss": {
+  "w": 138,
+  "h": 134
+ }
+}

@@ -1,0 +1,186 @@
+{
+ "dialogue/dialogue_normal": [
+  436,
+  114
+ ],
+ "dialogue/dialogue_romantic": [
+  524,
+  166
+ ],
+ "dialogue/dialogue_night": [
+  452,
+  163
+ ],
+ "dialogue/nameplate_hinode": [
+  165,
+  61
+ ],
+ "dialogue/nameplate": [
+  140,
+  61
+ ],
+ "dialogue/nameplate_narrator": [
+  173,
+  61
+ ],
+ "dialogue/nameplate_system": [
+  161,
+  61
+ ],
+ "panels/panel_pink": [
+  172,
+  121
+ ],
+ "panels/panel_blue": [
+  174,
+  121
+ ],
+ "panels/panel_peach": [
+  178,
+  121
+ ],
+ "panels/panel_night": [
+  180,
+  121
+ ],
+ "choices/choice_selected": [
+  276,
+  51
+ ],
+ "choices/choice_normal": [
+  276,
+  50
+ ],
+ "choices/choice_header": [
+  306,
+  58
+ ],
+ "menus/system_menu": [
+  243,
+  286
+ ],
+ "menus/menu_button": [
+  185,
+  46
+ ],
+ "icons/menu_save": [
+  40,
+  40
+ ],
+ "icons/menu_load": [
+  40,
+  40
+ ],
+ "icons/menu_settings": [
+  40,
+  40
+ ],
+ "icons/menu_quit": [
+  40,
+  40
+ ],
+ "menus/notification": [
+  330,
+  119
+ ],
+ "hud/relationship": [
+  219,
+  158
+ ],
+ "hud/stats_panel": [
+  213,
+  248
+ ],
+ "icons/stat_int": [
+  38,
+  30
+ ],
+ "icons/stat_cha": [
+  38,
+  30
+ ],
+ "icons/stat_fit": [
+  38,
+  30
+ ],
+ "icons/stat_cre": [
+  38,
+  30
+ ],
+ "icons/stat_con": [
+  38,
+  30
+ ],
+ "hud/date_panel": [
+  200,
+  88
+ ],
+ "icons/weather_sun": [
+  60,
+  56
+ ],
+ "buttons/btn_auto": [
+  144,
+  57
+ ],
+ "buttons/btn_skip": [
+  143,
+  57
+ ],
+ "buttons/btn_log": [
+  143,
+  57
+ ],
+ "buttons/btn_menu": [
+  144,
+  57
+ ],
+ "buttons/btn_blank_arrow": [
+  143,
+  57
+ ],
+ "icons/flower": [
+  61,
+  57
+ ],
+ "icons/heart": [
+  57,
+  57
+ ],
+ "icons/note": [
+  54,
+  57
+ ],
+ "icons/star": [
+  61,
+  57
+ ],
+ "icons/letter": [
+  62,
+  57
+ ],
+ "icons/gift": [
+  57,
+  57
+ ],
+ "icons/book": [
+  54,
+  57
+ ],
+ "icons/house": [
+  58,
+  57
+ ],
+ "icons/calendar": [
+  53,
+  57
+ ],
+ "icons/flower2": [
+  57,
+  57
+ ],
+ "icons/flower_big": [
+  58,
+  60
+ ]
+}

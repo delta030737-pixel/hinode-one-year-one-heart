@@ -1,0 +1,268 @@
+{
+ "cuts_heads": [
+  283,
+  419,
+  561,
+  702,
+  840,
+  979,
+  1110,
+  1242,
+  1383,
+  1532
+ ],
+ "cuts_busts": [
+  7,
+  309,
+  531,
+  724,
+  939,
+  1203
+ ],
+ "assets": {
+  "v3/bust_main": {
+   "w": 279,
+   "h": 450
+  },
+  "v3/body_u_front": {
+   "w": 144,
+   "h": 267
+  },
+  "v3/body_u_walk": {
+   "w": 145,
+   "h": 267
+  },
+  "v3/body_u_side": {
+   "w": 152,
+   "h": 262
+  },
+  "v3/body_u_step": {
+   "w": 158,
+   "h": 262
+  },
+  "v3/body_u_wave": {
+   "w": 154,
+   "h": 259
+  },
+  "v3/body_yukata": {
+   "w": 150,
+   "h": 268
+  },
+  "v3/body_winter": {
+   "w": 147,
+   "h": 266
+  },
+  "v3/body_kimono": {
+   "w": 140,
+   "h": 264
+  },
+  "v3/head_neutral": {
+   "w": 136,
+   "h": 170
+  },
+  "v3/head_wink": {
+   "w": 142,
+   "h": 167
+  },
+  "v3/head_smile": {
+   "w": 141,
+   "h": 165
+  },
+  "v3/head_open": {
+   "w": 138,
+   "h": 170
+  },
+  "v3/head_angry": {
+   "w": 139,
+   "h": 170
+  },
+  "v3/head_calm": {
+   "w": 131,
+   "h": 169
+  },
+  "v3/head_sleepy": {
+   "w": 132,
+   "h": 163
+  },
+  "v3/head_gloom": {
+   "w": 137,
+   "h": 163
+  },
+  "v3/head_heart": {
+   "w": 149,
+   "h": 170
+  },
+  "v3/chibi_stand": {
+   "w": 128,
+   "h": 202
+  },
+  "v3/chibi_idle": {
+   "w": 127,
+   "h": 202
+  },
+  "v3/chibi_run": {
+   "w": 133,
+   "h": 197
+  },
+  "v3/chibi_jump": {
+   "w": 133,
+   "h": 202
+  },
+  "v3/chibi_love": {
+   "w": 123,
+   "h": 192
+  },
+  "v3/chibi_cheer": {
+   "w": 126,
+   "h": 191
+  },
+  "v3/chibi_giggle": {
+   "w": 117,
+   "h": 189
+  },
+  "v3/chibi_twirl": {
+   "w": 133,
+   "h": 188
+  },
+  "v3/chibi_hold": {
+   "w": 132,
+   "h": 202
+  },
+  "v3/chibi_sit": {
+   "w": 144,
+   "h": 164
+  },
+  "v3/chibi_doze": {
+   "w": 124,
+   "h": 137
+  },
+  "v3/bust_cheek": {
+   "w": 302,
+   "h": 364
+  },
+  "v3/bust_cover": {
+   "w": 222,
+   "h": 345
+  },
+  "v3/bust_yukata": {
+   "w": 193,
+   "h": 368
+  },
+  "v3/bust_winter": {
+   "w": 215,
+   "h": 348
+  },
+  "v3/bust_kimono": {
+   "w": 262,
+   "h": 351
+  },
+  "v3/mini_1": {
+   "w": 81,
+   "h": 81
+  },
+  "v3/mini_2": {
+   "w": 80,
+   "h": 92
+  },
+  "v3/mini_3": {
+   "w": 80,
+   "h": 92
+  },
+  "v3/mini_4": {
+   "w": 79,
+   "h": 80
+  },
+  "v3/mini_5": {
+   "w": 84,
+   "h": 100
+  },
+  "v3/mini_6": {
+   "w": 83,
+   "h": 100
+  },
+  "v3/mini_7": {
+   "w": 83,
+   "h": 100
+  },
+  "v3/mini_8": {
+   "w": 74,
+   "h": 100
+  },
+  "v3/emote_speech_heart": {
+   "w": 53,
+   "h": 54
+  },
+  "v3/emote_heart": {
+   "w": 40,
+   "h": 43
+  },
+  "v3/emote_heart_pink": {
+   "w": 41,
+   "h": 41
+  },
+  "v3/emote_heart_outline": {
+   "w": 39,
+   "h": 46
+  },
+  "v3/emote_exclaim": {
+   "w": 33,
+   "h": 52
+  },
+  "v3/emote_question": {
+   "w": 34,
+   "h": 48
+  },
+  "v3/emote_note": {
+   "w": 32,
+   "h": 47
+  },
+  "v3/emote_drop": {
+   "w": 31,
+   "h": 43
+  },
+  "v3/emote_drop2": {
+   "w": 32,
+   "h": 42
+  },
+  "v3/emote_gem": {
+   "w": 35,
+   "h": 41
+  },
+  "v3/emote_anger": {
+   "w": 40,
+   "h": 41
+  },
+  "v3/emote_sparkle": {
+   "w": 36,
+   "h": 44
+  },
+  "v3/emote_sparkle_small": {
+   "w": 26,
+   "h": 41
+  },
+  "v3/emote_drop_brown": {
+   "w": 29,
+   "h": 39
+  },
+  "v3/ui_gift": {
+   "w": 54,
+   "h": 64
+  },
+  "v3/ui_letter": {
+   "w": 52,
+   "h": 63
+  },
+  "v3/ui_book": {
+   "w": 59,
+   "h": 63
+  },
+  "v3/ui_calendar": {
+   "w": 49,
+   "h": 63
+  },
+  "v3/ui_house": {
+   "w": 70,
+   "h": 64
+  }
+ }
+}

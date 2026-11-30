@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hinode: One Year, One Heart</title>
+<meta name="description" content="A 90s-style pixel-art dating sim, life sim and roguelite. One year. Three moments a day. One heart.">
+<meta name="theme-color" content="#2a1a2e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icons/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles/main.css">
+<link rel="stylesheet" href="styles/ui-skin.css">
+</head>
+<body>
+<div id="app">
+  <!-- TITLE -->
+  <section id="screen-title" class="screen" hidden>
+    <canvas id="title-bg" width="320" height="180"></canvas>
+    <div class="title-wrap">
+      <img class="title-portrait" src="assets/characters/hinode/v3/bust_main.png" alt="Hinode Kurosaki" draggable="false">
+      <div class="title-box pixel-frame">
+        <div class="logo"><span class="logo-jp">日の出</span><span class="logo-main">HINODE</span><span class="logo-sub">One Year, One Heart</span></div>
+        <div class="title-menu">
+          <button class="btn" data-act="continue" hidden>Continue</button>
+          <button class="btn primary" data-act="new">New Year</button>
+          <button class="btn" data-act="load">Load</button>
+          <button class="btn" data-act="meta">Memories &amp; Unlocks</button>
+          <button class="btn" data-act="settings">Settings</button>
+        </div>
+        <div class="title-foot"><span id="title-version"></span> · <span id="title-offline"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEW GAME -->
+  <section id="screen-new" class="screen" hidden>
+    <div class="new-wrap pixel-frame">
+      <h2>A New Year Begins</h2>
+      <label class="field">Your name <input id="ng-name" maxlength="12" value="Haru" autocomplete="off"></label>
+      <label class="field">Run seed <span class="seed-row"><input id="ng-seed" maxlength="24" autocomplete="off"><button class="btn small" data-act="reroll">🎲</button></span></label>
+      <div id="ng-traits" class="ng-traits"></div>
+      <h3>Choose your background</h3>
+      <div id="ng-backgrounds" class="ng-bgs"></div>
+      <div id="ng-ngplus" class="ng-ngplus"></div>
+      <div class="row-end"><button class="btn" data-act="back">Back</button><button class="btn primary" data-act="start">Begin April 1st ▶</button></div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" class="screen" hidden>
+    <header id="topbar" class="pixel-bar">
+      <div class="tb-date"><span id="tb-date"></span><span id="tb-season" class="chip"></span><span id="tb-weather" class="chip"></span></div>
+      <div class="tb-slots" id="tb-slots"></div>
+      <div class="tb-res"><span class="res money" id="tb-money"></span><span class="res energy"><i>EN</i><span class="bar"><b id="tb-energy-bar"></b></span><span id="tb-energy"></span></span></div>
+      <button class="btn icon tb-status-toggle" data-act="drawer" aria-label="Status">♥</button>
+    </header>
+
+    <main id="main">
+      <div id="stage" class="stage">
+        <canvas id="bg" width="320" height="180"></canvas>
+        <canvas id="fx" width="320" height="180"></canvas>
+        <img id="bust" class="bust" alt="" draggable="false" hidden>
+        <img id="sprite" class="sprite" alt="" draggable="false" hidden>
+        <img id="emote" class="emote" alt="" draggable="false" hidden>
+        <div id="loc-tag" class="loc-tag"></div>
+        <div id="hinode-here" class="here-tag" hidden></div>
+        <div id="cg" class="cg" hidden><img alt="" draggable="false"></div>
+        <div id="floaters"></div>
+        <div id="vn" class="vn" hidden>
+          <div class="vn-box">
+            <div class="vn-portrait" id="vn-portrait"><img alt="" draggable="false"></div>
+            <div class="vn-name" id="vn-name"></div>
+            <div class="vn-text" id="vn-text" aria-live="polite"></div>
+            <div class="vn-next" id="vn-next">▼</div>
+          </div>
+          <div class="vn-choices" id="vn-choices"></div>
+          <div class="vn-controls">
+            <button data-vn="log" class="img-btn" style="--img:url(../assets/ui/buttons/btn_log.png)">Log</button><button data-vn="auto" class="img-btn" style="--img:url(../assets/ui/buttons/btn_auto.png)">Auto</button><button data-vn="fast" class="img-btn txt" style="--img:url(../assets/ui/buttons/btn_blank_arrow.png)">Fast</button><button data-vn="skip" class="img-btn" style="--img:url(../assets/ui/buttons/btn_skip.png)">Skip</button>
+          </div>
+        </div>
+      </div>
+      <div id="panel" class="panel pixel-frame"></div>
+    </main>
+
+    <aside id="side" class="side">
+      <div class="side-inner">
+        <section class="hud hud-rel" aria-label="Relationship">
+          <div class="hin-card">
+            <div class="hin-face"><img id="side-face" alt="Hinode's current expression" draggable="false"></div>
+            <div class="hin-info">
+              <div class="hin-name">Hinode Kurosaki</div>
+              <div class="hin-mood" id="side-mood"></div>
+              <div class="hin-stage" id="side-stage"></div>
+            </div>
+          </div>
+          <div class="hearts-row" id="side-hearts"></div>
+          <div class="meters" id="side-hin"></div>
+          <details class="next-stage" id="side-next"><summary>Next stage</summary><div></div></details>
+        </section>
+        <section class="hud hud-stats" aria-label="Stats">
+          <div class="meters" id="side-stats"></div>
+          <div class="sep"></div>
+          <div class="meters" id="side-res"></div>
+        </section>
+        <div class="side-seed" id="side-seed"></div>
+      </div>
+    </aside>
+
+    <nav id="bottombar" class="pixel-bar">
+      <button data-tab="actions" class="on"><span>✦</span>Actions</button>
+      <button data-tab="map"><span>⌂</span>Map</button>
+      <button data-tab="calendar"><span>▦</span>Calendar</button>
+      <button data-tab="status"><span>♥</span>Status</button>
+      <button data-tab="bag"><span>✉</span>Bag</button>
+      <button data-tab="system"><span>⚙</span>System</button>
+    </nav>
+  </section>
+
+  <!-- ENDING -->
+  <section id="screen-ending" class="screen" hidden></section>
+
+  <div id="modal" class="modal" hidden><div class="modal-box pixel-frame"><button class="modal-x" data-act="close-modal" aria-label="Close">✕</button><div class="modal-body"></div></div></div>
+  <div id="minigame" class="minigame" hidden></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="fade" class="fade"></div>
+</div>
+<noscript>This game needs JavaScript enabled.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

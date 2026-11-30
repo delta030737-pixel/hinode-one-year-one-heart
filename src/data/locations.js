@@ -1,0 +1,35 @@
+// Locations of Asahigaoka, a quiet suburban town. `open(slot, ctx)` decides availability.
+export const AREAS = [
+  { id: 'home', name: 'Home' },
+  { id: 'school', name: 'Asahigaoka High' },
+  { id: 'town', name: 'Town' },
+  { id: 'nature', name: 'Outdoors' },
+  { id: 'special', name: 'Special' },
+];
+
+export const LOCATIONS = {
+  home:       { name: 'Your Room',          area: 'home',   bg: 'home',       desc: 'A small room with a desk, a futon and a window over the rooftops.' },
+  entrance:   { name: 'Entrance & Shoe Lockers', area: 'school', bg: 'entrance', desc: 'Rows of shoe lockers. Everyone passes through here.', school: true, slots: [0, 2] },
+  classroom:  { name: 'Classroom 2-B',      area: 'school', bg: 'classroom',  desc: 'Chalk dust and the hum of the radiator.', school: true, slots: [0, 1] },
+  library:    { name: 'School Library',     area: 'school', bg: 'library',    desc: 'Quiet shelves and a creaky reading table.', school: true },
+  rooftop:    { name: 'School Rooftop',     area: 'school', bg: 'rooftop',    desc: 'Wind, a chain-link fence, and the whole town below.', school: true },
+  schoolyard: { name: 'Track & Field',      area: 'school', bg: 'schoolyard', desc: 'The running track behind the gym.', school: true },
+  cafeteria:  { name: 'School Cafeteria',   area: 'school', bg: 'cafeteria',  desc: 'Long tables, a menu board and the famous yakisoba bread rush.', school: true, slots: [0, 1] },
+  music:      { name: 'Music Room',         area: 'school', bg: 'music',      desc: 'A grand piano, portraits of composers, and good acoustics.', school: true, slots: [1, 2] },
+  gym:        { name: 'Gymnasium',          area: 'school', bg: 'gym',        desc: 'Squeaking shoes, basketball hoops and a dusty stage.', school: true },
+  infirmary:  { name: 'Nurse\'s Office',     area: 'school', bg: 'infirmary',  desc: 'White curtains, clean sheets, and a nurse who has seen it all.', school: true, slots: [0, 1] },
+  clubroom:   { name: 'Photo Club Room',    area: 'school', bg: 'clubroom',   desc: 'A cramped room that smells of developer fluid. Hinode\'s territory.', school: true, slots: [0, 1, 2] },
+  shotengai:  { name: 'Shopping Street',    area: 'town',   bg: 'shotengai',  desc: 'A covered arcade of little shops, florists and a boutique.' },
+  wagashi:    { name: 'Kurosaki-do',        area: 'town',   bg: 'wagashi',    desc: 'A traditional sweets shop. The Kurosaki family business.', slots: [0, 1], closedDow: [3] },
+  cafe:       { name: 'Café Hoshizora',     area: 'town',   bg: 'cafe',       desc: 'A retro kissaten with checkered floors. They\'re hiring.' },
+  konbini:    { name: 'Convenience Store',  area: 'town',   bg: 'konbini',    desc: 'Bright lights, a door chime, open all hours.' },
+  bookstore:  { name: 'Hondana Books',      area: 'town',   bg: 'bookstore',  desc: 'New and used books, plus a dusty camera corner.' },
+  arcade:     { name: 'Game Center Neon',   area: 'town',   bg: 'arcade',     desc: 'Rhythm games, crane machines and cigarette-burned stools.', slots: [1, 2] },
+  station:    { name: 'Asahigaoka Station', area: 'town',   bg: 'station',    desc: 'A two-platform station on the local line.' },
+  park:       { name: 'Kotori Park',        area: 'nature', bg: 'park',       desc: 'Swings, cherry trees and a family of stray cats.' },
+  riverside:  { name: 'Riverside Embankment', area: 'nature', bg: 'riverside', desc: 'A long grassy bank where the trains cross the iron bridge.' },
+  shrine:     { name: 'Hikari Shrine',      area: 'nature', bg: 'shrine',     desc: 'Stone steps, a red torii and the sound of wind chimes.' },
+  festival:   { name: 'Festival Grounds',   area: 'special',bg: 'festival',   desc: 'Lanterns, food stalls and the smell of takoyaki.', eventOnly: true },
+  observatory:{ name: 'Old Observatory',    area: 'special',bg: 'observatory',desc: 'An abandoned hilltop observatory with a perfect view of the stars.', unlock: 'observatory', slots: [2] },
+  beach:      { name: 'Shiosai Beach',      area: 'special',bg: 'beach',      desc: 'An hour away by train.', eventOnly: true },
+};

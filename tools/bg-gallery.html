@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body style="background:#111;margin:0;color:#fff;font:10px monospace">
+<div id="g" style="display:grid;grid-template-columns:repeat(4,320px);gap:4px"></div>
+<script type="module">
+import { drawBackground, BG_IDS } from '../src/backgrounds.js';
+const g = document.getElementById('g');
+const params = new URLSearchParams(location.search);
+const ids = (params.get('ids') || BG_IDS.join(',')).split(',');
+const variants = JSON.parse(params.get('v') || '[[1,"spring","sunny"]]');
+for (const id of ids) for (const [time, season, weather] of variants) {
+  const d = document.createElement('div'); const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+  drawBackground(c.getContext('2d'), id, { time, season, weather, seed: 4 });
+  d.append(c, document.createTextNode(` ${id} t${time} ${season} ${weather}`)); g.append(d);
+}
+document.title = 'done';
+</script></body></html>
