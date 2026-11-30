@@ -8,7 +8,7 @@ import { LOCATIONS, AREAS } from './data/locations.js';
 import { ITEMS } from './data/items.js';
 import { BACKGROUNDS, TRAITS, CHAINS, generateWorld, recordRun, buyUnlock, unlockCost, TEMPERAMENTS } from './roguelite.js';
 import { makeSeed, normaliseSeed } from './rng.js';
-import { drawBackground, preloadBackground, preloadAll, Particles } from './backgrounds.js';
+import { drawBackground, preloadBackground, preloadAll, Particles, pickBgFile, bgUrl } from './backgrounds.js';
 import { VN, faceUrl, spriteUrl, iconUrl, cgUrl, uiIconUrl, escapeHtml as E } from './vn.js';
 import { Audio } from './audio.js';
 import { MEM_CATS, memorySummary } from './memory.js';
@@ -354,6 +354,7 @@ export class UI {
     $$('[data-gift]', p).forEach((b) => b.onclick = () => this.action('h_gift', { item: b.dataset.gift }));
     $$('[data-use]', p).forEach((b) => b.onclick = () => { const r = this.game.useItem(b.dataset.use); if (r.ok) { this.floatEffects(r.deltas); this.audio.sfx('select'); } this.render(); });
     $$('[data-stab]', p).forEach((b) => b.onclick = () => { this.statusTab = b.dataset.stab; this.audio.sfx('click'); this.renderPanel(); });
+    $$('[data-photo]', p).forEach((b) => b.onclick = () => { this.audio.sfx('click'); this.openPhoto(b.dataset.photo); });
     $$('[data-cal]', p).forEach((b) => b.onclick = () => { this.calOffset += +b.dataset.cal; this.renderPanel(); });
     $$('[data-sys]', p).forEach((b) => b.onclick = () => { this.audio.sfx('click'); this['sys_' + b.dataset.sys](b); });
   }
@@ -384,6 +385,27 @@ export class UI {
     }
     const cls = a.kind === 'hinode' ? 'hinode' : a.kind === 'shop' ? 'shop' : '';
     return `<button class="act ${cls}" data-do="${a.id}" ${a.enabled ? '' : 'disabled'}><b>${E(a.name)}</b><small>${E(a.desc || '')}</small>${a.preview ? `<small class="pv">${E(a.preview)}${a.noSlot ? ' · free' : ''}</small>` : a.noSlot ? '<small class="pv">Doesn\'t use time</small>' : ''}${a.enabled ? '' : `<small class="why">${E(a.reason || '')}</small>`}</button>`;
+  }
+
+  /** One album photo: the place it happened (painted background) with Hinode in it, or the event CG. */
+  photoScene(m) {
+    if (m.cg) return `<div class="shot cg"><img src="${cgUrl(m.cg)}" alt=""></div>`;
+    const ids = ['riverside', 'park', 'shrine', 'shotengai', 'station', 'library', 'rooftop', 'schoolyard', 'beach', 'classroom'];
+    let h = 0; for (const ch of String(m.id || m.title || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const loc = m.bg && LOCATIONS[m.bg] ? LOCATIONS[m.bg].bg : m.bg || ids[h % ids.length];
+    const day = m.day ?? 0; const e = pickBgFile(loc, { time: Math.min(m.slot ?? 1, 2), season: season(day), weather: 'sunny', seed: h });
+    const faces = ['smile', 'heart', 'wink', 'open', 'calm'];
+    const face = m.face || faces[h % faces.length];
+    return `<div class="shot"${e ? ` style="background-image:url('${bgUrl(e.file)}')"` : ''}><img class="who" src="${faceUrl(face, 'happy')}" alt=""></div>`;
+  }
+  photoCard(m, i, when) {
+    this._photos ||= new Map(); const key = 'p' + i + '_' + (m.id || '');
+    this._photos.set(key, { m, when });
+    return `<button class="ph" data-photo="${E(key)}" style="--r:${(i % 3 - 1) * 1.2}deg" title="${E(m.title)}">${this.photoScene(m)}<span class="t">${E(m.title)}</span><span class="d">${E(when)}</span></button>`;
+  }
+  openPhoto(key) {
+    const p = this._photos?.get(key); if (!p) return; const { m, when } = p;
+    this.openModal(`<div class="photo-view"><div class="ph big">${this.photoScene(m)}</div><h2>${E(m.title)}</h2><p class="muted">${E(when)}</p><p>${E(m.text)}</p></div>`);
   }
 
   panelMap() {
@@ -452,7 +474,7 @@ export class UI {
     }
     if (t === 'album') {
       const ms = run.memories.filter((m) => m.album);
-      html += `<p class="muted">${ms.length} photos this year. (${Object.keys(this.meta.album).length} collected across all runs — see Memories &amp; Unlocks.)</p><div class="album">${ms.map((m, i) => `<div class="ph ${m.cg ? 'cg' : ''}" style="--r:${(i % 3 - 1) * 1.5}deg"><img src="${m.cg ? cgUrl(m.cg) : faceUrl(m.face, 'happy')}" alt=""><div class="t">${E(m.title)}</div><div>${fmtDate(m.day)}</div><div>${E(m.text)}</div><div class="muted" style="font-size:10px">Seed ${E(run.seed)}</div></div>`).join('')}</div>`;
+      html += `<p class="muted">${ms.length} photos this year — click a photo to look at it. (${Object.keys(this.meta.album).length} collected across all runs — see Memories &amp; Unlocks.)</p><div class="album">${ms.map((m, i) => this.photoCard(m, i, fmtDate(m.day))).join('') || '<p class="muted">No photos yet. Special moments with Hinode end up here.</p>'}</div>`;
     }
     if (t === 'diary') html += `<div class="list">${run.diary.slice().reverse().slice(0, 120).map((d) => `<div class="diary-entry"><span class="dd">${E(d.date)}</span>${E(d.text)}</div>`).join('') || '<p class="muted">Your diary is empty. It fills in at the end of each day.</p>'}</div>`;
     if (t === 'promises') html += `<div class="list">${run.promises.slice().reverse().map((p) => `<div class="card"><span class="d">${fmtDate(p.day)} · ${p.state === 'open' ? '<b style="color:var(--mint)">Open</b>' : p.state === 'kept' ? 'Kept ♥' : '<b style="color:var(--red)">Broken</b>'}</span>${E(p.text)}</div>`).join('') || '<p class="muted">No promises yet.</p>'}</div>`;
@@ -590,11 +612,12 @@ export class UI {
       b.innerHTML = `<h2>Memories &amp; Unlocks</h2><p>Memory Stars: <b style="color:var(--gold)">★ ${m.stars}</b> · Years completed: ${m.totalRuns || 0}</p>
       <h3>New Game+ Unlocks</h3><div class="items">${NGPLUS_UNLOCKS.map((u) => { const lvl = m.unlocks[u.id] || 0; const c = unlockCost(u.id, m); return `<div class="item"><b>${E(u.name)} ${u.max > 1 ? `(${lvl}/${u.max})` : lvl ? '✓' : ''}</b><small>${E(u.desc)}</small><div class="row"><span class="price">${c == null ? 'Maxed' : '★ ' + c}</span><button class="btn small" data-unlock="${u.id}" ${c != null && m.stars >= c ? '' : 'disabled'}>Unlock</button></div></div>`; }).join('')}</div>
       <h3>Endings</h3><div class="list">${ENDING_ORDER.map((id) => `<div class="card">${m.endingsSeen[id] ? `<span class="t">${E(ENDINGS[id].subtitle)}</span> — "${E(ENDINGS[id].title)}" ×${m.endingsSeen[id]}` : '<span class="muted">??? — not yet seen</span>'}</div>`).join('')}</div>
-      <h3>Album across all years</h3><div class="album">${Object.entries(m.album).map(([id, a], i) => `<div class="ph ${a.cg ? 'cg' : ''}" style="--r:${(i % 3 - 1) * 1.5}deg"><img src="${a.cg ? cgUrl(a.cg) : faceUrl(a.face, 'happy')}" alt=""><div class="t">${E(a.title)}</div><div>${E(a.text)}</div><div class="muted" style="font-size:10px">First seen: year ${a.firstRun}</div></div>`).join('') || '<p class="muted">Complete a year to fill the album.</p>'}</div>
+      <h3>Album across all years</h3><div class="album">${Object.entries(m.album).map(([id, a], i) => this.photoCard({ ...a, id }, i, 'Year ' + a.firstRun)).join('') || '<p class="muted">Complete a year to fill the album.</p>'}</div>
       <h3>Past runs</h3>${this.runsTable()}
       <div class="row-end"><button class="btn" data-sys2="exportmeta">Export unlocks</button></div>`;
       $$('[data-unlock]', b).forEach((x) => x.onclick = () => { if (buyUnlock(m, x.dataset.unlock)) { this.audio.sfx('chime'); Save.saveMeta(m); render(b); } });
       const ex = b.querySelector('[data-sys2=exportmeta]'); if (ex) ex.onclick = () => this.doExport();
+      $$('[data-photo]', b).forEach((x) => x.onclick = () => { this.audio.sfx('click'); this.openPhoto(x.dataset.photo); });
     };
     this.openModal('', render);
   }

@@ -13,7 +13,7 @@ export function addMemory(run, m) {
   const id = m.repeat ? `${m.id}@${run.day}` : m.id;
   if (run.memories.some((x) => x.id === id)) return null;
   const mem = { id, base: m.id, cat: m.cat || 'moment', title: m.title || '', text: m.text || '', weight: m.weight ?? 2,
-    day: run.day, album: !!m.album, face: m.face || null, cg: m.cg || null, bg: m.bg || null, data: m.data || null };
+    day: run.day, album: !!m.album, face: m.face || null, cg: m.cg || null, bg: m.bg || run.location || null, slot: run.slot ?? 1, data: m.data || null };
   run.memories.push(mem);
   run.dayLog.push({ k: 'memory', id: mem.base, title: mem.title, cat: mem.cat, weight: mem.weight });
   return mem;

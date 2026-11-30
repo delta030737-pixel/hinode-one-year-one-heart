@@ -122,7 +122,7 @@ export function recordRun(meta, run, ending) {
   meta.endingsSeen[ending] = (meta.endingsSeen[ending] || 0) + 1;
   meta.totalRuns = (meta.totalRuns || 0) + 1;
   for (const k of Object.keys(run.knownPrefs)) meta.discoveredPrefs[k] = true;
-  for (const m of run.memories) if (m.album) meta.album[m.id] = { title: m.title, text: m.text, face: m.face, cg: m.cg, firstRun: meta.album[m.id]?.firstRun ?? meta.totalRuns };
+  for (const m of run.memories) if (m.album) meta.album[m.id] = { title: m.title, text: m.text, face: m.face, cg: m.cg, bg: m.bg || null, slot: m.slot ?? 1, day: m.day, firstRun: meta.album[m.id]?.firstRun ?? meta.totalRuns };
   const entry = {
     n: meta.totalRuns, seed: run.seed, ending, ngPlus: run.ngPlus, bg: run.background,
     stage: run.hin.stage, ap: Math.round(run.hin.ap), trust: Math.round(run.hin.trust),
