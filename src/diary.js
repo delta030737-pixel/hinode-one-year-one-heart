@@ -18,6 +18,7 @@ export function writeDiary(run, day, weather) {
   const broken = log.filter((e) => e.k === 'promise_broken');
   const acts = log.filter((e) => e.k === 'act');
   const stageUp = log.find((e) => e.k === 'stage');
+  const msReady = log.find((e) => e.k === 'ms_ready');
   const wx = WEATHER[weather]?.name.toLowerCase() || 'quiet';
   const name = 'Hinode';
 
@@ -32,6 +33,12 @@ export function writeDiary(run, day, weather) {
       5: `We made a vow at the shrine. Someday, for real. I've never been so sure of anything.`,
     }[stageUp.v] || '');
   }
+  if (msReady && !stageUp) lines.push({
+    2: 'Tomorrow feels different somehow. The forecast says rain after school...',
+    3: 'I can\'t keep it to myself any longer. Tomorrow, I\'m going to tell her.',
+    4: 'The ring is ready. Tomorrow I\'ll ask her to meet me.',
+    5: 'Hinode said she wants to see me tomorrow. Something important, she said.',
+  }[msReady.stage] || '');
   for (const m of mems.slice(0, 2)) {
     lines.push(pick(r, [`I want to remember this: ${m.title.toLowerCase()}.`, `Today: ${m.title}. I'll keep this one.`, `${m.title}. I don't think I'll ever forget it.`]));
   }

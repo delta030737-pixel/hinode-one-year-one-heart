@@ -133,9 +133,10 @@ export class UI {
     const g = this.game, run = g.run;
     if (run.pendingEnding) return this.ending();
     const ev = g.findEvent('slot_start', {});
+    const sc = ev ? g.eventScene(ev) : g.dueMilestone();
     this.render(true);
-    if (ev) {
-      const res = await this.vn.play(g.eventScene(ev), g);
+    if (sc) {
+      const res = await this.vn.play(sc, g);
       if (res.ending || run.pendingEnding) return this.ending();
       if (res.consumed) return this.completeSlot();
     }
@@ -334,7 +335,7 @@ export class UI {
     const req = STAGE_REQ[h.stage + 1];
     $('#side-hin').innerHTML = this.meter('Affection', h.ap, 1000, 'var(--pink2)', req ? [req.ap] : []) + this.meter('Trust', h.trust, 100, 'var(--sky)', req ? [req.trust] : []) + this.meter('Understand', h.understanding, 100, 'var(--gold)', req?.understanding ? [req.understanding] : []);
     const chk = this.game.stageInfo();
-    $('#side-next div').innerHTML = h.stage >= 5 ? '<p>Together, always.</p>' : `<ul>${chk.missing.length ? chk.missing.map((m) => `<li>${E(m)}</li>`).join('') : '<li class="ok">Ready — a special moment is waiting…</li>'}</ul><small>Stages also need a story milestone.</small>`;
+    $('#side-next div').innerHTML = h.stage >= 5 ? '<p>Together, always.</p>' : `<ul>${chk.missing.length ? chk.missing.map((m) => `<li>${E(m)}</li>`).join('') : `<li class="ok">${this.game.milestoneDue() || this.game.run.flags.ms_due ? 'Ready! It happens ' + (this.game.milestoneDue() ? 'today' : 'tomorrow') + (this.game.milestoneSlot(this.game.run.flags.ms_due?.day ?? this.game.run.day) === 2 ? ' after school.' : ' in the afternoon.') : 'Ready! It happens tomorrow.'}</li>`}</ul><small>Stages also need a story milestone.</small>`;
     $('#side-stats').innerHTML = STATS.map((k) => this.meter(STAT_NAMES[k].slice(0, 10), effStat(run, k), 100, 'var(--bar)', [], 'stat_' + k)).join('');
     $('#side-res').innerHTML = this.meter('Energy', run.energy, 100, 'var(--mint)') + this.meter('Mood', run.pmood, 100, '#ffb84d') + this.meter('Reputation', run.rep, 100, '#c0a0ff');
     $('#side-seed').textContent = `Seed ${run.seed} · Day ${run.day + 1}/${totalDays()}${run.ngPlus ? ' · NG+' + run.ngPlus : ''}`;

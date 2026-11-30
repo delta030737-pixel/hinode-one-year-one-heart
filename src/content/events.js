@@ -183,7 +183,7 @@ export const EVENTS = [
   ] },
 
   // ============================================================ MILESTONE: STAGE 3 (confession)
-  { id: 'ms_confession', once: false, phase: 'hangout', prio: 95, when: [{ stage: 2, stageMax: 2 }, { any: [{ fn: ready(3) }, { flag: 'confess_now' }] }, { fn: (run) => run.day - run.hin.confessFailDay >= 4 }], lines: [
+  { id: 'ms_confession', once: false, phase: 'hangout', prio: 95, when: [{ stage: 2, stageMax: 2 }, { any: [{ fn: ready(3) }, { flag: 'confess_now' }] }, { fn: (run) => run.day - run.hin.confessFailDay >= 2 }], lines: [
     { if: { flag: 'confess_now' }, then: [N('The fireworks keep blooming. Your heart is louder than any of them.')], else: [N('The moment feels right. The words have been sitting in your chest for weeks.')] },
     { show: 'stand_front' },
     H('...{jr}? You\'ve got a weird look on your face. Are you okay?', 'curious', 'question'),
@@ -514,10 +514,10 @@ export const EVENTS = [
   ] },
 
   // ============================================================ MILESTONE: STAGE 5 (the vow)
-  { id: 'ms_wedding_vow', once: false, phase: 'hangout', prio: 96, when: [{ stage: 4, stageMax: 4 }, { fn: ready(5) }, { dayMin: D(3, 2) }], bg: 'shrine', lines: [
+  { id: 'ms_wedding_vow', once: false, phase: 'hangout', prio: 96, when: [{ stage: 4, stageMax: 4 }, { fn: ready(5) }], bg: 'shrine', lines: [
     N('Hikari Shrine at dusk. The same stone steps, the same red torii, the same pond you fell into a lifetime ago.'),
     { show: 'stand_front' },
-    H('In two weeks I\'ll be in Tokyo. And you\'ll be here, being a third-year. Teasing some poor junior.', 'sad'),
+    H('Soon I\'ll be in Tokyo. And you\'ll be here, being a third-year. Teasing some poor junior.', 'sad'),
     H('So I need to ask you something properly. Senpai privilege.', 'love'),
     H('When I graduate — really graduate, university and everything — will you still be there? Will you marry me, {jr}?', 'love', 'heart'),
     { choice: [

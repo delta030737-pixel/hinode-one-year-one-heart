@@ -244,6 +244,22 @@ test('Schedule: Hinode reachable in more slots now that school is open Mon–Sat
   for (let d = 0; d < 366; d++) for (let s2 = 0; s2 < 3; s2++) { const l = hinodeLocation(run, d, s2); if (!['busy', 'home_h', 'away'].includes(l)) reach++; if (['clubroom', 'library', 'entrance', 'cafeteria', 'gym', 'music', 'rooftop', 'infirmary'].includes(l)) school++; }
   assert(reach > 600, 'reachable slots ' + reach); assert(school > 300, 'school-slot meetings ' + school);
 });
+test('Milestones: once every requirement is met, the stage scene happens the next day', () => {
+  const orig = Game.prototype.completeSlot; const t = { ready: {}, up: {} };
+  Game.prototype.completeSlot = function () { const r = this.run; const to = r.hin.stage + 1; const before = r.day;
+    if (to <= 5 && stageCheck(r, to).ok && t.ready[to] == null) t.ready[to] = r.day;
+    const res = orig.call(this); if (r.hin.stage > (t.last || 1)) { t.up[r.hin.stage] = before; t.last = r.hin.stage; } return res; };
+  try { playYear({ seed: 'MS-NEXTDAY', policy: 'thoughtful' }); } finally { Game.prototype.completeSlot = orig; }
+  for (const st of [2, 3, 4, 5]) { assert(t.up[st] != null, 'reached stage ' + st); assert(t.up[st] - t.ready[st] <= 1, `stage ${st}: ready day ${t.ready[st]}, happened day ${t.up[st]}`); }
+});
+test('Milestones: booked scene finds the player wherever they are', () => {
+  const run = createRun({ seed: 'MS-BOOK' }); const g = new Game(run);
+  Object.assign(run.hin, { stage: 2, ap: 900, trust: 90, understanding: 90, stageDay: -50, met: 50 });
+  run.flags.knows_dream = true; run.stats.cha = 60; run.hin.confessFailDay = -99;
+  g.scheduleMilestone(); assert(run.flags.ms_due && run.flags.ms_due.stage === 3, 'booked');
+  run.day = run.flags.ms_due.day; run.slot = g.milestoneSlot(); run.location = 'home';
+  const sc = g.beginSlot(); assert(sc && sc.script.id === 'ms_confession', 'confession scene starts at ' + (sc && sc.script.id));
+});
 // ---------------- Report
 for (const r of results) console.log(r[0] === 'PASS' ? '✓' : '✗', r[1], r[2] ? '— ' + r[2] : '');
 console.log('\nOutcomes:', JSON.stringify(outcomes));

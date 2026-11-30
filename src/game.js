@@ -24,6 +24,8 @@ const SCHOOL_LOCS = new Set(['classroom', 'library', 'rooftop', 'schoolyard', 'c
 const H = (h, f, e) => ({ h, f, e });
 const N = (n) => ({ n });
 
+const N2 = (text) => ({ n: text });
+
 export class Game {
   constructor(run) {
     this.run = run;
@@ -52,12 +54,8 @@ export class Game {
     }
     // hidden snow day
     if (run.day === run.world.hidden.snowDay) { run.weatherOverride[run.day] = 'snow'; run.flags['noschool_' + run.day] = true; }
-    // fairness: if the umbrella milestone is ready but it hasn't rained, force a shower
-    if (run.hin.stage === 1 && stageCheck(run, 2).ok) {
-      run.flags.umbrella_ready = run.flags.umbrella_ready || run.day + 1;
-      if (run.day - (run.flags.umbrella_ready - 1) >= 5 && !isWet(weatherFor(run, run.day))) run.weatherOverride[run.day] = 'rain';
-    }
     run.dayLog = [];
+    this.scheduleMilestone();
     run.hin.metToday = 0; run.hin.giftsToday = 0; run.hin.interludeToday = false;
   }
 
@@ -81,7 +79,40 @@ export class Game {
     if (run.slot === 0) run.location = 'home';
     const ev = this.findEvent('slot_start', {});
     if (ev) return this.eventScene(ev);
+    const ms = this.dueMilestone();
+    if (ms) return ms;
     return null;
+  }
+
+  // ---------------------------------------------------------------- relationship milestones
+  // As soon as every requirement for the next stage is met, the stage's story scene is booked for the
+  // very next day — the player never has to wait around or hunt for the right moment.
+  milestoneSlot(day = this.run.day) { return isSchoolDay(day) && !this.run.flags['noschool_' + day] ? 2 : 1; }
+  scheduleMilestone() {
+    const run = this.run, h = run.hin; const to = h.stage + 1;
+    const due = run.flags.ms_due;
+    if (due && due.stage !== to) delete run.flags.ms_due;            // stage moved on some other way
+    if (run.flags.ms_due || to > 5 || !stageCheck(run, to).ok) return;
+    if (to === 3 && run.day - h.confessFailDay < 1) return;           // turned down yesterday: one day to breathe
+    run.flags.ms_due = { stage: to, day: run.day + 1 };
+    run.dayLog.push({ k: 'ms_ready', stage: to });
+    if (to === 2) run.weatherOverride[run.day + 1] = 'rain';           // the umbrella scene needs rain after school
+  }
+  milestoneDue() { const d = this.run.flags.ms_due; return d && d.stage === this.run.hin.stage + 1 && this.run.day >= d.day ? d : null; }
+  dueMilestone() {
+    const run = this.run; const d = this.milestoneDue();
+    if (!d || d.stage === 2) return null;                               // stage 2 runs through its own rainy-evening event
+    if (run.slot < this.milestoneSlot()) return null;
+    const id = { 3: 'ms_confession', 4: 'ms_promise', 5: 'ms_wedding_vow' }[d.stage];
+    const ev = EVENTS.find((e) => e.id === id); if (!ev) return null;
+    if (['annoyed', 'sad', 'jealous'].includes(run.hin.mood)) setMood(run, 'romantic');   // she has been looking forward to this
+    if (!check(run, ev.when, { loc: run.location })) return null;      // e.g. the vow waits for its date in March
+    const place = ev.bg || (LOCATIONS[hinodeLocation(run, run.day, run.slot)] ? hinodeLocation(run, run.day, run.slot) : 'riverside');
+    run.location = LOCATIONS[place] ? place : run.location;
+    const sc = this.eventScene(ev);
+    sc.script.lines.unshift({ show: null }, N2(`Your phone buzzes. Hinode: "Are you free right now? Meet me at ${LOCATIONS[place]?.name || 'the usual place'}... there's something I want to say. ♡"`));
+    sc.meta.bg = sc.meta.bg || place;
+    return sc;
   }
 
   // ---------------------------------------------------------------- events
@@ -114,6 +145,7 @@ export class Game {
   sceneDone(meta) {
     const run = this.run;
     if (meta.type === 'event') run.events[meta.id] = run.day + 1;
+    if (meta.type === 'event' && /^ms_(umbrella|confession|promise|wedding_vow)$/.test(meta.id)) delete run.flags.ms_due;
     let consumed = !!meta.consume;
     if (run._refund) { consumed = false; run._refund = false; }
     if (meta.phase === 'arrive' && consumed) run.dayLog.push({ k: 'act', tag: 'event' });
@@ -617,6 +649,7 @@ export class Game {
     const run = this.run;
     // day_end events (postcards, messages)
     const ev = this.findEvent('day_end', {});
+    this.scheduleMilestone();                       // requirements met today → the scene happens tomorrow
     const diary = writeDiary(run, run.day, this.weather());
     run.diary.push(diary);
     overnight(run, run.day);
