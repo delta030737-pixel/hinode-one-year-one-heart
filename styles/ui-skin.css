@@ -222,3 +222,12 @@ table.cmp th { background: var(--plum2); color: #c2427a; } table.cmp th, table.c
   .vn { background: rgba(251, 227, 238, .94); }
   .tb-date { height: 30px; }
 }
+
+/* touch screens: keep every control at a comfortable finger size */
+@media (pointer: coarse), (max-width: 640px) {
+  .vn-controls .img-btn { width: 80px; height: 32px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #bottombar button { min-height: 36px; align-self: stretch; }
+  .vn-controls .img-btn { width: 76px; height: 32px; }
+}
