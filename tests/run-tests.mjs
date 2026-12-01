@@ -9,6 +9,7 @@ import { hinodeLocation } from '../src/schedule.js';
 import { evaluateTone, stageCheck, gainAP } from '../src/affection.js';
 import { setMood, rollMood } from '../src/mood.js';
 import { addMemory, makePromise, checkPromises } from '../src/memory.js';
+import { endingFor, MARRIAGE_VARIANTS } from '../src/content/endings.js';
 import { Scene } from '../src/dialogue.js';
 import { TALKS } from '../src/content/talks.js';
 import { EVENTS } from '../src/content/events.js';
@@ -273,6 +274,21 @@ test('Milestones: a missing story step (her dream tested) is booked for tomorrow
   Object.assign(run.hin, { stage: 4, stageDay: run.day - 20 }); delete run.flags.ms_due; g.scheduleMilestone();
   assert(run.flags.ms_due && run.flags.ms_due.story === 'meet_family', 'family booked ' + JSON.stringify(run.flags.ms_due));
   run.flags.met_family = true; delete run.flags.ms_due; g.scheduleMilestone(); assert(run.flags.ms_due && run.flags.ms_due.stage === 5 && !run.flags.ms_due.story, 'vow booked without the exam');
+});
+test('Endings: Married players get one of five epilogues by highest stat, and can skip to it', () => {
+  const titles = new Set();
+  for (const k of ['int', 'cha', 'fit', 'cre', 'con']) {
+    const run = createRun({ seed: 'END-' + k }); const g = new Game(run); run.hin.stage = 5;
+    for (const s2 of ['int', 'cha', 'fit', 'cre', 'con']) run.stats[s2] = s2 === k ? 70 : 40;
+    assert(g.canSkipToEnding(), 'skip offered at stage 5'); assert(g.endingPreview().stat === k, 'preview ' + k);
+    assert(g.skipToEnding() && run.pendingEnding, 'skip sets the ending');
+    const ed = g.finishRun(); assert(run.ending === 'marriage' && run.endingVariant === k, 'variant ' + run.endingVariant);
+    assert(ed.title === MARRIAGE_VARIANTS[k].title && ed.lines.some((l) => l.n && l.n.includes('THE END — ' + MARRIAGE_VARIANTS[k].title)), 'epilogue ' + k);
+    assert(ed.lines[1].n.startsWith('March 31st'), 'keeps the farewell opening'); titles.add(ed.title);
+    const meta = newMeta(); recordRun(meta, run, 'marriage'); assert(meta.marriageSeen[k] === 1, 'recorded variant');
+  }
+  assert(titles.size === 5, 'five different epilogues');
+  const r4 = createRun({ seed: 'END-4' }); r4.hin.stage = 4; assert(!new Game(r4).canSkipToEnding(), 'no skip before Married');
 });
 // ---------------- Report
 for (const r of results) console.log(r[0] === 'PASS' ? '✓' : '✗', r[1], r[2] ? '— ' + r[2] : '');

@@ -117,9 +117,11 @@ export function buyUnlock(meta, id) {
 }
 export function recordRun(meta, run, ending) {
   const memCount = run.memories.length;
-  const stars = ENDING_STARS[ending] + Math.min(4, Math.floor(memCount / 6)) + (meta.endingsSeen[ending] ? 0 : 2);
+  const newVariant = ending === 'marriage' && run.endingVariant && !meta.marriageSeen?.[run.endingVariant];
+  const stars = ENDING_STARS[ending] + Math.min(4, Math.floor(memCount / 6)) + (meta.endingsSeen[ending] ? 0 : 2) + (newVariant && meta.endingsSeen[ending] ? 2 : 0);
   meta.stars += stars;
   meta.endingsSeen[ending] = (meta.endingsSeen[ending] || 0) + 1;
+  if (ending === 'marriage' && run.endingVariant) { meta.marriageSeen ||= {}; meta.marriageSeen[run.endingVariant] = (meta.marriageSeen[run.endingVariant] || 0) + 1; }
   meta.totalRuns = (meta.totalRuns || 0) + 1;
   for (const k of Object.keys(run.knownPrefs)) meta.discoveredPrefs[k] = true;
   for (const m of run.memories) if (m.album) meta.album[m.id] = { title: m.title, text: m.text, face: m.face, cg: m.cg, bg: m.bg || null, slot: m.slot ?? 1, day: m.day, firstRun: meta.album[m.id]?.firstRun ?? meta.totalRuns };

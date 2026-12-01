@@ -15,6 +15,25 @@ const FACE_ALIAS = {
   gloom: 'v3_gloom', jealous: 'v3_gloom',
   love: 'v3_heart', heart: 'v3_heart', romantic: 'v3_heart',
 };
+// Text animation follows how Hinode feels in this line (her face first, then her mood).
+const FEEL = {
+  happy: ['happy', 'smile', 'wink', 'wink_heart', 'grin', 'v3_smile', 'v3_wink'],
+  playful: ['playful', 'tease', 'teasing'],
+  excited: ['excited', 'open'],
+  surprised: ['surprised'],
+  curious: ['curious'],
+  angry: ['angry', 'annoyed', 'sulk', 'v3_angry'],
+  shy: ['shy', 'blush', 'embarrassed', 'flustered'],
+  sad: ['sad', 'teary', 'cry', 'gloom', 'v3_sleepy', 'v3_gloom'],
+  jealous: ['jealous'],
+  tired: ['tired', 'sleepy', 'doze'],
+  love: ['love', 'heart', 'romantic', 'v3_heart'],
+};
+const FEEL_OF = {}; for (const [k, list] of Object.entries(FEEL)) for (const f of list) FEEL_OF[f] = k;
+export function feelingOf(face, mood) { return FEEL_OF[face] || FEEL_OF[mood] || FEEL_OF[faceKey(face, mood)] || 'calm'; }
+// typing speed multiplier and pauses per feeling
+const FEEL_SPEED = { excited: 1.6, angry: 1.4, surprised: 1.5, playful: 1.2, happy: 1.1, curious: 1, calm: 1, love: 0.8, shy: 0.75, jealous: 0.85, sad: 0.6, tired: 0.5 };
+
 export function faceKey(f, mood) {
   let key = f || mood || 'neutral';
   if (!FACE_FILES.includes(key)) key = FACE_ALIAS[key] || FACE_ALIAS[MOODS[key]?.face] || 'v3_neutral';
@@ -136,12 +155,28 @@ export class VN {
     return new Promise((resolve) => {
       const text = st.text; let i = 0; this.typingDone = false; this.finishTyping = false; this.nextEl.hidden = true;
       const speed = ui.meta.settings.textSpeed || 35;
+      const feel = isH ? feelingOf(st.face, run.hin.mood) : st.speaker ? 'calm' : 'narr';
+      const mult = FEEL_SPEED[feel] || 1;
+      const el = this.textEl; el.textContent = ''; el.dataset.feel = feel;
+      const chars = [...text];
+      let word = null;
+      const addTo = (n) => {           // append characters as animated spans; words stay unbreakable, spaces wrap normally
+        for (; i < n && i < chars.length; i++) {
+          const c = chars[i];
+          if (c === ' ' || c === '\n') { el.appendChild(document.createTextNode(c)); word = null; continue; }
+          if (!word) { word = document.createElement('span'); word.className = 'w'; el.appendChild(word); }
+          const sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = c; sp.style.setProperty('--i', i % 12); word.appendChild(sp);
+        }
+      };
       const tick = () => {
-        if (this.mode.skip || this.finishTyping) i = text.length;
-        else i += this.mode.fast ? 6 : Math.max(1, Math.round(speed / 30));
-        this.textEl.textContent = text.slice(0, i);
+        if (this.mode.skip || this.finishTyping) addTo(chars.length);
+        else addTo(i + (this.mode.fast ? 6 : Math.max(1, Math.round(speed * mult / 30))));
         if (isH && i % 3 === 0) ui.audio.sfx('text');
-        if (i < text.length) { this.typeTimer = setTimeout(tick, this.mode.fast ? 8 : Math.max(8, 60 - speed)); return; }
+        if (i < chars.length) {
+          // shy / sad / tired voices hesitate at punctuation; angry and excited ones rush through
+          const last = chars[i - 1]; const pause = /[.…,!?—]/.test(last) && ['shy', 'sad', 'tired', 'love', 'jealous'].includes(feel) ? 160 : 0;
+          this.typeTimer = setTimeout(tick, this.mode.fast ? 8 : Math.max(8, (60 - speed) / mult) + pause); return;
+        }
         this.typingDone = true; this.nextEl.hidden = false;
         this.waiter = resolve;
         if (this.mode.skip) setTimeout(() => this.advance(), 30);

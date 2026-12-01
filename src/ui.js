@@ -13,7 +13,7 @@ import { VN, faceUrl, spriteUrl, iconUrl, cgUrl, uiIconUrl, escapeHtml as E } fr
 import { Audio } from './audio.js';
 import { MEM_CATS, memorySummary } from './memory.js';
 import { compatibility } from './affection.js';
-import { ENDINGS } from './content/endings.js';
+import { ENDINGS, MARRIAGE_VARIANTS, endingFor } from './content/endings.js';
 import * as Save from './save.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -45,6 +45,7 @@ export class UI {
       const fn = this['act_' + act.replace(/-/g, '_')]; if (fn) { this.audio.sfx('click'); fn.call(this, b, e); }
     });
     $('#bottombar').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; this.audio.sfx('click'); this.tab = b.dataset.tab; this.calOffset = 0; this.renderPanel(); $$('#bottombar button').forEach((x) => x.classList.toggle('on', x === b)); });
+    this.bindBottomBarFeel();
     $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') this.closeModal(); });
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.modalOpen()) this.closeModal(); });
     window.addEventListener('beforeunload', () => { if (this.game && !this.game.run.finished) Save.autosave(this.game.run); });
@@ -73,6 +74,50 @@ export class UI {
     this.startRun(r.env.data, false);
   }
   act_new() { this.showNewGame(); }
+  /** Bottom menu feel: a hint pops up when the pointer rests on a button, and a press bursts with sparkles. */
+  bindBottomBarFeel() {
+    const HINT = {
+      actions: ['Actions', 'Things you can do right here, right now. Each one uses up this time slot.'],
+      map: ['Map', 'Travel around town. ♥ shows where Hinode might be.'],
+      calendar: ['Calendar', 'The whole year: holidays, festivals and Hinode\'s birthday.'],
+      status: ['Status', 'Hinode\'s feelings, memories, the photo album, your diary and promises.'],
+      bag: ['Bag', 'Gifts, items and outfits you own. Gifts are given from here.'],
+      system: ['System', 'Save, load, export your save, settings and how to play.'],
+    };
+    let tip = null, timer = null;
+    const hide = () => { clearTimeout(timer); timer = null; tip?.remove(); tip = null; };
+    const show = (b) => {
+      hide(); const h = HINT[b.dataset.tab]; if (!h) return;
+      tip = document.createElement('div'); tip.className = 'bb-tip'; tip.innerHTML = `<b>${h[0]}</b>${h[1]}`;
+      const r = b.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - 120, Math.max(120, r.left + r.width / 2)) + 'px'; tip.style.top = (r.top - 10) + 'px';
+      document.body.appendChild(tip); this.audio.sfx('text');
+    };
+    const bar = $('#bottombar');
+    bar.querySelectorAll('button').forEach((b) => {
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(timer); timer = setTimeout(() => show(b), 380); });
+      b.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || tip) return; clearTimeout(timer); timer = setTimeout(() => show(b), 380); });   // resting still = hint
+      b.addEventListener('pointerleave', hide);
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) show(b); }); b.addEventListener('blur', hide);
+      b.addEventListener('click', () => {
+        hide(); b.classList.remove('pressed'); void b.offsetWidth; b.classList.add('pressed');
+        const ring = document.createElement('span'); ring.className = 'bb-ring'; b.appendChild(ring);
+        for (let k = 0; k < 7; k++) { const sp = document.createElement('span'); sp.className = 'bb-spark' + (k % 2 ? ' pink' : ''); const a = (k / 7) * Math.PI * 2 - Math.PI / 2; sp.style.setProperty('--dx', Math.cos(a) * 26 + 'px'); sp.style.setProperty('--dy', Math.sin(a) * 20 - 6 + 'px'); b.appendChild(sp); }
+        setTimeout(() => { b.querySelectorAll('.bb-ring, .bb-spark').forEach((x) => x.remove()); b.classList.remove('pressed'); }, 600);
+      });
+    });
+    window.addEventListener('scroll', hide, true);
+  }
+  act_skip_ending() {
+    const g = this.game; if (!g?.canSkipToEnding()) return; const pv = g.endingPreview();
+    const seen = this.meta.marriageSeen || {};
+    this.openModal(`<h2>Skip to the ending?</h2><p>You and Hinode are married. You can jump straight to March 31 and see your ending now.</p>
+      <p>Your epilogue follows your <b>highest stat</b>:</p><div class="list">${Object.entries(MARRIAGE_VARIANTS).map(([k, v]) => `<div class="card ${k === pv.stat ? 'pick' : ''}">${k === pv.stat ? '▶ ' : ''}<b>${E(v.stat)}</b> — ${seen[k] ? `"${E(v.title)}" ✓` : (k === pv.stat ? `"${E(v.title)}"` : '???')}</div>`).join('')}</div>
+      <p class="muted">Want a different ending? Keep playing and raise another stat above the rest first. Progress is saved either way.</p>
+      <div class="row-end"><button class="btn" data-x="no">Keep playing</button><button class="btn primary" data-x="yes">See my ending ▶</button></div>`, (b) => {
+      b.querySelector('[data-x=no]').onclick = () => this.closeModal();
+      b.querySelector('[data-x=yes]').onclick = () => { this.closeModal(); if (g.skipToEnding()) { Save.autosave(g.run); this.ending(); } };
+    });
+  }
   act_load() { this.openSlots('load'); }
   act_meta() { this.openMeta(); }
   act_settings() { this.openSettings(); }
@@ -370,6 +415,8 @@ export class UI {
     const truant = g.schoolDay() && run.slot < 2 && !SCHOOL.has(run.location) && run.location !== 'home';
     const homeSchool = g.schoolDay() && run.slot < 2 && run.location === 'home';
     let html = `<h3><span>${E(LOCATIONS[run.location].name)} <small>— ${this.slotName(run.slot)}</small></span><button class="btn small" data-act="tab-map">Go somewhere ▸</button></h3>`;
+    if (g.canSkipToEnding()) { const pv = g.endingPreview();
+      html += `<button class="skip-ending" data-act="skip-ending"><span class="se-ring">💍</span><span><b>Skip to the Ending ▶</b><small>Highest stat: ${E(pv.label)} → "${E(pv.title)}"</small></span></button>`; }
     if (opps.length) html += `<div class="opps">${opps.map((o) => `<div class="opp">★ ${E(o.text)}</div>`).join('')}</div>`;
     if (truant) html += `<div class="warn">It's school hours. Doing things here counts as skipping class (−Reputation).</div>`;
     if (homeSchool) html += `<div class="warn">It's a school day — head to school (Map ▸ Asahigaoka High), or stay home and skip.</div>`;
@@ -615,7 +662,9 @@ export class UI {
       const m = this.meta;
       b.innerHTML = `<h2>Memories &amp; Unlocks</h2><p>Memory Stars: <b style="color:var(--gold)">★ ${m.stars}</b> · Years completed: ${m.totalRuns || 0}</p>
       <h3>New Game+ Unlocks</h3><div class="items">${NGPLUS_UNLOCKS.map((u) => { const lvl = m.unlocks[u.id] || 0; const c = unlockCost(u.id, m); return `<div class="item"><b>${E(u.name)} ${u.max > 1 ? `(${lvl}/${u.max})` : lvl ? '✓' : ''}</b><small>${E(u.desc)}</small><div class="row"><span class="price">${c == null ? 'Maxed' : '★ ' + c}</span><button class="btn small" data-unlock="${u.id}" ${c != null && m.stars >= c ? '' : 'disabled'}>Unlock</button></div></div>`; }).join('')}</div>
-      <h3>Endings</h3><div class="list">${ENDING_ORDER.map((id) => `<div class="card">${m.endingsSeen[id] ? `<span class="t">${E(ENDINGS[id].subtitle)}</span> — "${E(ENDINGS[id].title)}" ×${m.endingsSeen[id]}` : '<span class="muted">??? — not yet seen</span>'}</div>`).join('')}</div>
+      <h3>Endings (${ENDING_ORDER.filter((id) => m.endingsSeen[id]).length - (m.endingsSeen.marriage ? 1 : 0) + Object.keys(m.marriageSeen || {}).length}/10)</h3><div class="list">${ENDING_ORDER.map((id) => id === 'marriage'
+        ? Object.entries(MARRIAGE_VARIANTS).map(([k, v]) => `<div class="card">${m.marriageSeen?.[k] ? `<span class="t">Marriage Ending · ${E(v.stat)}</span> — "${E(v.title)}" ×${m.marriageSeen[k]}` : `<span class="muted">??? — Marriage Ending · ${E(v.stat)} highest</span>`}</div>`).join('')
+        : `<div class="card">${m.endingsSeen[id] ? `<span class="t">${E(ENDINGS[id].subtitle)}</span> — "${E(ENDINGS[id].title)}" ×${m.endingsSeen[id]}` : '<span class="muted">??? — not yet seen</span>'}</div>`).join('')}</div>
       <h3>Album across all years</h3><div class="album">${Object.entries(m.album).map(([id, a], i) => this.photoCard({ ...a, id }, i, 'Year ' + a.firstRun)).join('') || '<p class="muted">Complete a year to fill the album.</p>'}</div>
       <h3>Past runs</h3>${this.runsTable()}
       <div class="row-end"><button class="btn" data-sys2="exportmeta">Export unlocks</button></div>`;
@@ -629,10 +678,9 @@ export class UI {
   // ======================================================== ending
   async ending() {
     const g = this.game, run = g.run;
-    if (run.finished && run.ending) { return this.showEndingScreen(ENDINGS[run.ending], run.ending, null); }
-    const finale = g.finishRun();
+    if (run.finished && run.ending) { return this.showEndingScreen(endingFor(run, run.ending), run.ending, null); }
+    const ed = g.finishRun();
     const id = run.ending;
-    const ed = ENDINGS[id];
     this.audio.music(ed.music || 'bittersweet');
     await this.vn.play({ script: { id: 'ending_' + id, lines: ed.lines }, meta: { type: 'ending', consume: false, bg: ed.lines[0]?.bg } }, g);
     const rec = recordRun(this.meta, run, id);

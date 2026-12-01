@@ -15,7 +15,7 @@ import { LOCATIONS } from './data/locations.js';
 import { ITEMS, GIFT_AP, GIFT_TRUST } from './data/items.js';
 import { TALKS, OPENERS } from './content/talks.js';
 import { EVENTS, ENCOUNTERS } from './content/events.js';
-import { ENDINGS, determineEnding } from './content/endings.js';
+import { ENDINGS, determineEnding, endingFor, topStat, MARRIAGE_VARIANTS } from './content/endings.js';
 import { dailyOpportunities, OPPORTUNITIES } from './roguelite.js';
 import { writeDiary } from './diary.js';
 
@@ -704,9 +704,14 @@ export class Game {
   finishRun() {
     const run = this.run;
     const id = determineEnding(run);
+    if (id === 'marriage') run.endingVariant = run.endingVariant || topStat(run);
     run.ending = id; run.finished = true;
-    return { id, ...ENDINGS[id] };
+    return endingFor(run, id);
   }
+  /** Married players may end the year early: the epilogue follows their strongest stat. */
+  canSkipToEnding() { return this.run.hin.stage >= 5 && !this.run.finished && !this.run.pendingEnding; }
+  endingPreview() { const k = topStat(this.run); return { ...MARRIAGE_VARIANTS[k], label: MARRIAGE_VARIANTS[k].stat, stat: k }; }
+  skipToEnding() { if (!this.canSkipToEnding()) return false; this.run.pendingEnding = 'skip'; this.run.skippedEnding = this.run.day; return true; }
 
   // Status helpers for UI
   stageInfo() { return stageCheck(this.run); }
@@ -732,4 +737,4 @@ HOOKS.recall = (scene) => {
   ];
 };
 
-export { ENDINGS, determineEnding };
+export { ENDINGS, determineEnding, endingFor };

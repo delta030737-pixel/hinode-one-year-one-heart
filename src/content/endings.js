@@ -12,6 +12,57 @@ export function determineEnding(run) {
   return 'missed';
 }
 
+// Married players get one of five epilogues, chosen by the stat they grew the most this year.
+export const STAT_ORDER = ['int', 'cha', 'fit', 'cre', 'con'];
+export function topStat(run) {
+  let best = 'int'; for (const k of STAT_ORDER) if ((run.stats[k] || 0) > (run.stats[best] || 0)) best = k; return best;
+}
+const FIVE_YEARS = [{ show: null }, { bg: 'shrine_dawn' }, N('— Five years later —')];
+const WEDDING_CLOSE = (end) => [
+  H('I love you. Every version of you. In every version of that year.', 'love', 'heart'),
+  { cg: 'kiss' }, N('The shutter clicks. The second before you both smile.'), { cg: null }, { show: null }, N(end),
+];
+export const MARRIAGE_VARIANTS = {
+  int: { title: 'The Scholar\'s Sunrise', stat: 'Intelligence', lines: [...FIVE_YEARS,
+    N('You did the reading, the late nights, the scholarship. Now you lecture at the same Tokyo university she studied at.'),
+    N('Her first photo book sits on your office shelf. Your name is in the acknowledgements: "for the junior who checked every caption twice."'),
+    { cg: 'kimono' }, H('Professor {jr}. Ehehe. It still sounds fake. You\'re still my junior.', 'heart', 'heart'),
+    N('The wedding is at Hikari Shrine. Half your students came. All of them are taking notes.'),
+    ...WEDDING_CLOSE('THE END — The Scholar\'s Sunrise.')] },
+  cha: { title: 'The Talk of the Town', stat: 'Charm', lines: [...FIVE_YEARS,
+    N('Everyone on the shopping street knows your name. You took over the front of Kurosaki-do, and the line goes round the corner.'),
+    N('Upstairs is "Hinode Photo Studio". Downstairs, customers come for daifuku and stay to hear you tell the story of the pond.'),
+    { cg: 'kimono' }, H('You charmed my dad, the whole street, and the cat. Leave some charm for the vows, okay?', 'heart', 'heart'),
+    N('The whole shotengai closed early. Mr. Kurosaki gives the speech and cries through all of it.'),
+    ...WEDDING_CLOSE('THE END — The Talk of the Town.')] },
+  fit: { title: 'Running Toward the Sunrise', stat: 'Fitness', lines: [...FIVE_YEARS,
+    N('Every weekend for four years you made the three-hour trip. Twice, when the trains stopped, you ran the last station.'),
+    N('Now you coach the school track team, and she photographs every race from the same corner of the field.'),
+    { cg: 'kimono' }, H('You were late to our wedding rehearsal because you "warmed up". Who warms up for a rehearsal?!', 'heart', 'heart'),
+    N('You marry at dawn, after a run up the shrine steps. You beat her to the top. She lets you think you did.'),
+    ...WEDDING_CLOSE('THE END — Running Toward the Sunrise.')] },
+  cre: { title: 'Developing Together', stat: 'Creativity', lines: [...FIVE_YEARS,
+    N('The studio above Kurosaki-do has two names on the door now. Her photographs, your designs — the posters, the books, the shop sign.'),
+    N('Your joint exhibition, "The Second Before", toured three cities. The last picture is the two of you, by the pond, laughing.'),
+    { cg: 'kimono' }, H('You designed the invitations, the lanterns AND my hairpin. Did you leave anything for the florist?', 'heart', 'heart'),
+    N('Every guest gets a print developed in her grandfather\'s darkroom. On the back: "One year. One heart."'),
+    ...WEDDING_CLOSE('THE END — Developing Together.')] },
+  con: { title: 'The Bravest Junior', stat: 'Confidence', lines: [...FIVE_YEARS,
+    N('The junior who froze in front of the class now stands in front of hundreds. You started your own company; she shoots all its campaigns.'),
+    N('At her graduation show you asked her, in front of everyone, with no notes and steady hands.'),
+    { cg: 'kimono' }, H('You used to apologise to doors. Now look at you, proposing in public. I created a monster. A cute one.', 'heart', 'heart'),
+    N('At the shrine you give the speech yourself. Her father nods once, firmly. From him, that is a standing ovation.'),
+    ...WEDDING_CLOSE('THE END — The Bravest Junior.')] },
+};
+/** The ending to play: Marriage is split into five stat-based epilogues. */
+export function endingFor(run, id) {
+  const base = ENDINGS[id];
+  if (id !== 'marriage') return { ...base, id };
+  const v = run.endingVariant || topStat(run); const mv = MARRIAGE_VARIANTS[v];
+  const opening = base.lines.slice(0, base.lines.findIndex((l) => l.n === '— Five years later —') - 2);
+  return { ...base, id, variant: v, title: mv.title, subtitle: `Marriage Ending · ${mv.stat}`, lines: [...opening, ...mv.lines] };
+}
+
 export const ENDINGS = {
   marriage: {
     title: 'One Year, One Heart', subtitle: 'Marriage Ending', bg: 'shrine_dawn', face: 'love', sprite: 'cheer', cg: 'kiss', music: 'wedding',

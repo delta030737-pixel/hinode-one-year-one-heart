@@ -48,7 +48,7 @@ erases progress.
 | **Mood ≠ Affection** | Affection is how close she feels to you. Mood is how she feels right now. A tease that delights her when she's playful will annoy her when she's tired. |
 | **Understanding** | A rolling score of how well your recent words fit her mood. Every relationship stage requires it. |
 | **Stages** | Acquaintances → Crush → Dating → Engaged → Married. Each stage needs Affection, Trust, Understanding, sometimes stats or items, and a story milestone that can't be skipped. |
-| **Endings** | Marriage · Engaged · Dating · First Love · Good Friends · Missed Connection |
+| **Endings** | 10: Marriage ×5 (epilogue follows your highest stat: Intelligence, Charm, Fitness, Creativity, Confidence) · Engaged · Dating · First Love · Good Friends · Missed Connection. Once Married you can "Skip to the Ending" from the Actions panel. |
 
 **Controls:** click or tap. Space/Enter advances text, keys 1–9 pick a choice, hold Ctrl to fast-forward, Esc closes windows. The rhythm minigame uses D F J K (or tapping). Both minigames have an Auto button.
 
