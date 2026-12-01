@@ -62,7 +62,7 @@ export const STAGE_REQ = {
   2: { ap: 200, trust: 20, met: 8, understanding: 45, event: 'ms_umbrella' },
   3: { ap: 420, trust: 40, understanding: 60, daysInStage: 12, statAny: { cha: 30, con: 30 }, flags: ['knows_dream'], event: 'ms_confession' },
   4: { ap: 640, trust: 62, understanding: 66, daysInStage: 35, dates: 5, statSum: 230, stat: { con: 45 }, flags: ['supported_dream'], item: 'promise_ring', event: 'ms_promise' },
-  5: { ap: 830, trust: 78, understanding: 70, daysInStage: 10, flags: ['met_family', 'sent_off'], event: 'ms_wedding_vow' },
+  5: { ap: 830, trust: 78, understanding: 70, daysInStage: 10, flags: ['met_family'], event: 'ms_wedding_vow' },
 };
 
 export const ENDING_ORDER = ['marriage', 'engaged', 'dating', 'first_love', 'good_friends', 'missed'];

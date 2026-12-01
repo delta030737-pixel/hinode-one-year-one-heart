@@ -335,7 +335,10 @@ export class UI {
     const req = STAGE_REQ[h.stage + 1];
     $('#side-hin').innerHTML = this.meter('Affection', h.ap, 1000, 'var(--pink2)', req ? [req.ap] : []) + this.meter('Trust', h.trust, 100, 'var(--sky)', req ? [req.trust] : []) + this.meter('Understand', h.understanding, 100, 'var(--gold)', req?.understanding ? [req.understanding] : []);
     const chk = this.game.stageInfo();
-    $('#side-next div').innerHTML = h.stage >= 5 ? '<p>Together, always.</p>' : `<ul>${chk.missing.length ? chk.missing.map((m) => `<li>${E(m)}</li>`).join('') : `<li class="ok">${this.game.milestoneDue() || this.game.run.flags.ms_due ? 'Ready! It happens ' + (this.game.milestoneDue() ? 'today' : 'tomorrow') + (this.game.milestoneSlot(this.game.run.flags.ms_due?.day ?? this.game.run.day) === 2 ? ' after school.' : ' in the afternoon.') : 'Ready! It happens tomorrow.'}</li>`}</ul><small>Stages also need a story milestone.</small>`;
+    { const g = this.game, due = g.run.flags.ms_due; const when = due ? ((g.milestoneDue() ? 'today' : 'tomorrow') + (g.milestoneSlot(due.day) === 2 ? ' after school' : ' in the afternoon')) : 'tomorrow';
+      const items = chk.missing.map((m) => `<li>${E(m)}</li>`).join('');
+      const note = due?.story ? `<li class="ok">Hinode will reach out ${when}.</li>` : !chk.missing.length ? `<li class="ok">Ready! It happens ${when}.</li>` : '';
+      $('#side-next div').innerHTML = h.stage >= 5 ? '<p>Together, always.</p>' : `<ul>${items}${note}</ul><small>When everything else is done, the story moment comes the next day.</small>`; }
     $('#side-stats').innerHTML = STATS.map((k) => this.meter(STAT_NAMES[k].slice(0, 10), effStat(run, k), 100, 'var(--bar)', [], 'stat_' + k)).join('');
     $('#side-res').innerHTML = this.meter('Energy', run.energy, 100, 'var(--mint)') + this.meter('Mood', run.pmood, 100, '#ffb84d') + this.meter('Reputation', run.rep, 100, '#c0a0ff');
     $('#side-seed').textContent = `Seed ${run.seed} · Day ${run.day + 1}/${totalDays()}${run.ngPlus ? ' · NG+' + run.ngPlus : ''}`;

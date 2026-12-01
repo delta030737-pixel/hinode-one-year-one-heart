@@ -279,8 +279,9 @@ export const EVENTS = [
   ] },
 
   // The family argument: her dream is tested
-  { id: 'arc_argument', phase: 'slot_start', day: D(12, 12), slot: 2, prio: 85, fallbackUntil: D(12, 22), bg: 'riverside', lines: [
+  { id: 'arc_argument', phase: 'slot_start', day: D(12, 12), slot: 2, prio: 85, fallbackUntil: D(12, 22), bg: 'riverside', when: { notFlag: 'argument_seen' }, lines: [
     { bg: 'riverside' },
+    { fx: { flag: 'argument_seen' } },
     N('Your phone buzzes. It\'s Hinode. She never calls.'),
     { if: { flag: 'has_number' }, then: [H('...{jr}? Are you busy? Can you come to the river? Sorry. Sorry, I just—', 'sad', 'drops')], else: [N('No — not a call. A message from the photo club chat, sent to you alone: "riverside. please."')] },
     N('You find her on the embankment, knees pulled up, camera in her lap. Her eye is red.'),

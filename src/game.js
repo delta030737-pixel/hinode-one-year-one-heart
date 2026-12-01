@@ -1,11 +1,11 @@
 // Game controller. Pure logic (no DOM). The UI and the automated tests both drive this API.
-import { BAL, STATS, STAT_NAMES, PREFS, SLOT_LABELS, MOODS } from './config.js';
+import { BAL, STATS, STAT_NAMES, PREFS, SLOT_LABELS, MOODS, STAGE_REQ } from './config.js';
 import { streamFor } from './rng.js';
 import { dateOf, season, isSchoolDay, isSchoolOpen, totalDays, fmtDate, holidays, breakName, dayOf } from './calendar.js';
 import { weatherFor, isWet } from './weather.js';
 import { hinodeLocation, scheduleKey, knownHint } from './schedule.js';
 import { rollMood, overnight, setMood } from './mood.js';
-import { gainAP, gainTrust, stageCheck } from './affection.js';
+import { gainAP, gainTrust, stageCheck, FLAG_HINTS } from './affection.js';
 import { addMemory, checkPromises, learnPref, recallable, hasMemory } from './memory.js';
 import { gainStat, repetitionMult, clampResources } from './stats.js';
 import { Scene, check, HOOKS, applyFx } from './dialogue.js';
@@ -92,25 +92,58 @@ export class Game {
     const run = this.run, h = run.hin; const to = h.stage + 1;
     const due = run.flags.ms_due;
     if (due && due.stage !== to) delete run.flags.ms_due;            // stage moved on some other way
-    if (run.flags.ms_due || to > 5 || !stageCheck(run, to).ok) return;
+    if (run.flags.ms_due || to > 5) return;
+    const chk = stageCheck(run, to);
+    if (!chk.ok) {
+      // Only a story step is missing (e.g. "Stand by her when her dream is tested")? Book that scene for tomorrow.
+      const step = this.storyStepFor(to, chk.missing);
+      if (step) { run.flags.ms_due = { stage: to, day: run.day + 1, story: step }; run.dayLog.push({ k: 'ms_ready', stage: to, story: step }); }
+      return;
+    }
     if (to === 3 && run.day - h.confessFailDay < 1) return;           // turned down yesterday: one day to breathe
     run.flags.ms_due = { stage: to, day: run.day + 1 };
     run.dayLog.push({ k: 'ms_ready', stage: to });
     if (to === 2) run.weatherOverride[run.day + 1] = 'rain';           // the umbrella scene needs rain after school
   }
+  /** Story scenes that grant a stage requirement, keyed by the requirement flag. */
+  storyStepFor(to, missing) {
+    const run = this.run;
+    const STEPS = { supported_dream: 'arc_argument', met_family: 'meet_family' };
+    const flags = (STAGE_REQ[to].flags || []).filter((f) => !run.flags[f]);
+    if (!flags.length) return null;
+    const hints = flags.map((f) => FLAG_HINTS[f] || f);
+    if (missing.some((m) => !hints.includes(m) && !/ring\?\)$/.test(m))) return null;   // something else still to do (a ring is bought, not waited for)
+    for (const f of flags) {
+      const id = STEPS[f]; if (!id) continue;
+      if (id === 'arc_argument' && (run.flags.argument_seen || run.events.arc_argument)) {
+        // it went badly: book the make-up talk instead (retry every few days until it is mended)
+        if (f === 'supported_dream' && run.flags.argument_bad && !run.flags.argument_mended && run.day - (run.flags.mend_try ?? -99) >= 3) return 'cb_argument';
+        continue;
+      }
+      if (id === 'meet_family' && run.day - (run.flags.family_fail || -99) < 7) continue;
+      return id;
+    }
+    return null;
+  }
   milestoneDue() { const d = this.run.flags.ms_due; return d && d.stage === this.run.hin.stage + 1 && this.run.day >= d.day ? d : null; }
   dueMilestone() {
     const run = this.run; const d = this.milestoneDue();
-    if (!d || d.stage === 2) return null;                               // stage 2 runs through its own rainy-evening event
+    if (!d || (d.stage === 2 && !d.story)) return null;                // stage 2 runs through its own rainy-evening event
     if (run.slot < this.milestoneSlot()) return null;
-    const id = { 3: 'ms_confession', 4: 'ms_promise', 5: 'ms_wedding_vow' }[d.stage];
-    const ev = EVENTS.find((e) => e.id === id); if (!ev) return null;
-    if (['annoyed', 'sad', 'jealous'].includes(run.hin.mood)) setMood(run, 'romantic');   // she has been looking forward to this
-    if (!check(run, ev.when, { loc: run.location })) return null;      // e.g. the vow waits for its date in March
-    const place = ev.bg || (LOCATIONS[hinodeLocation(run, run.day, run.slot)] ? hinodeLocation(run, run.day, run.slot) : 'riverside');
+    const id = d.story || { 3: 'ms_confession', 4: 'ms_promise', 5: 'ms_wedding_vow' }[d.stage];
+    const talk = !EVENTS.some((e) => e.id === id) && TALKS.find((t) => t.id === id);
+    const ev = talk ? { ...talk, phase: 'hangout' } : EVENTS.find((e) => e.id === id); if (!ev) return null;
+    if (talk) run.flags.mend_try = run.day;
+    if (!d.story && ['annoyed', 'sad', 'jealous'].includes(run.hin.mood)) setMood(run, 'romantic');   // she has been looking forward to this
+    const place = ev.bg || [].concat(ev.loc || [])[0] || (LOCATIONS[hinodeLocation(run, run.day, run.slot)] ? hinodeLocation(run, run.day, run.slot) : 'riverside');
+    if (!check(run, ev.when, { loc: place })) return null;
     run.location = LOCATIONS[place] ? place : run.location;
     const sc = this.eventScene(ev);
-    sc.script.lines.unshift({ show: null }, N2(`Your phone buzzes. Hinode: "Are you free right now? Meet me at ${LOCATIONS[place]?.name || 'the usual place'}... there's something I want to say. ♡"`));
+    const invite = id === 'arc_argument' ? null      // this scene opens with its own phone call
+      : id === 'cb_argument' ? `Your phone buzzes. Hinode: "Can we talk? Not by text. I'm at ${LOCATIONS[place]?.name || 'the river'}."`
+      : id === 'meet_family' ? `Your phone buzzes. Hinode: "Um. Dad wants to meet you. Today. At the shop. I'm so sorry. Please come?"`
+      : `Your phone buzzes. Hinode: "Are you free right now? Meet me at ${LOCATIONS[place]?.name || 'the usual place'}... there's something I want to say. ♡"`;
+    sc.script.lines.unshift({ show: null }, ...(invite ? [N2(invite)] : []));
     sc.meta.bg = sc.meta.bg || place;
     return sc;
   }
@@ -145,7 +178,7 @@ export class Game {
   sceneDone(meta) {
     const run = this.run;
     if (meta.type === 'event') run.events[meta.id] = run.day + 1;
-    if (meta.type === 'event' && /^ms_(umbrella|confession|promise|wedding_vow)$/.test(meta.id)) delete run.flags.ms_due;
+    if (meta.type === 'event' && (/^ms_(umbrella|confession|promise|wedding_vow)$/.test(meta.id) || meta.id === run.flags.ms_due?.story)) delete run.flags.ms_due;
     let consumed = !!meta.consume;
     if (run._refund) { consumed = false; run._refund = false; }
     if (meta.phase === 'arrive' && consumed) run.dayLog.push({ k: 'act', tag: 'event' });

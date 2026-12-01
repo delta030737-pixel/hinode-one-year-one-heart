@@ -260,6 +260,20 @@ test('Milestones: booked scene finds the player wherever they are', () => {
   run.day = run.flags.ms_due.day; run.slot = g.milestoneSlot(); run.location = 'home';
   const sc = g.beginSlot(); assert(sc && sc.script.id === 'ms_confession', 'confession scene starts at ' + (sc && sc.script.id));
 });
+test('Milestones: a missing story step (her dream tested) is booked for tomorrow instead of waiting for December', () => {
+  const run = createRun({ seed: 'MS-DREAM' }); const g = new Game(run); run.day = dayOf(8, 3);
+  Object.assign(run.hin, { stage: 3, ap: 1000, trust: 100, understanding: 90, stageDay: run.day - 60, dates: 9, met: 80 });
+  Object.assign(run.stats, { int: 54, cha: 47, fit: 56, cre: 36, con: 49 }); run.inventory.promise_ring = 1;
+  g.scheduleMilestone(); const due = run.flags.ms_due; assert(due && due.story === 'arc_argument' && due.day === run.day + 1, 'booked ' + JSON.stringify(due));
+  run.day = due.day; run.slot = g.milestoneSlot(); run.location = 'home';
+  const sc = g.beginSlot(); assert(sc && sc.script.id === 'arc_argument', 'argument scene: ' + (sc && sc.script.id));
+  run.flags.supported_dream = true; run.flags.argument_seen = true; g.sceneDone(sc.meta);
+  assert(!run.flags.ms_due, 'booking cleared'); g.scheduleMilestone(); assert(run.flags.ms_due && run.flags.ms_due.stage === 4 && !run.flags.ms_due.story, 'promise booked next');
+  // stage 4 → only the family meeting missing → it is booked too, no February wait
+  Object.assign(run.hin, { stage: 4, stageDay: run.day - 20 }); delete run.flags.ms_due; g.scheduleMilestone();
+  assert(run.flags.ms_due && run.flags.ms_due.story === 'meet_family', 'family booked ' + JSON.stringify(run.flags.ms_due));
+  run.flags.met_family = true; delete run.flags.ms_due; g.scheduleMilestone(); assert(run.flags.ms_due && run.flags.ms_due.stage === 5 && !run.flags.ms_due.story, 'vow booked without the exam');
+});
 // ---------------- Report
 for (const r of results) console.log(r[0] === 'PASS' ? '✓' : '✗', r[1], r[2] ? '— ' + r[2] : '');
 console.log('\nOutcomes:', JSON.stringify(outcomes));
