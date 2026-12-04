@@ -6,7 +6,7 @@ import { gainTrust, gainAP } from './affection.js';
 export const MEM_CATS = {
   first: 'Firsts', gift: 'Gifts', place: 'Places', promise: 'Promises', talk: 'Conversations',
   pref: 'Things you learned', moment: 'Special moments', missed: 'Missed chances', argument: 'Arguments',
-  birthday: 'Birthday', milestone: 'Milestones', season: 'Seasons',
+  birthday: 'Birthday', milestone: 'Milestones', season: 'Seasons', zo: 'Zo',
 };
 
 export function addMemory(run, m) {

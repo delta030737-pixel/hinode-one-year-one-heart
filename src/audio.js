@@ -77,6 +77,7 @@ export class Audio {
       select: () => { this.tone(660, t, 0.06, 'square', 0.3); this.tone(990, t + 0.05, 0.08, 'square', 0.3); },
       back: () => this.tone(440, t, 0.07, 'square', 0.3),
       text: () => this.tone(1200 + Math.random() * 200, t, 0.02, 'square', 0.08),
+      textlow: () => this.tone(640 + Math.random() * 90, t, 0.025, 'triangle', 0.1),
       heart: () => { [72, 76, 79, 84].forEach((n, i) => this.tone(NOTE(n), t + i * 0.06, 0.18, 'triangle', 0.5)); },
       down: () => { [67, 63, 60].forEach((n, i) => this.tone(NOTE(n), t + i * 0.08, 0.18, 'triangle', 0.5)); },
       cash: () => { this.tone(1318, t, 0.06, 'square', 0.3); this.tone(1760, t + 0.06, 0.12, 'square', 0.3); },

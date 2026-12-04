@@ -1,8 +1,8 @@
 // ============================================================
 // Centralised balance & configuration. Every tunable number lives here.
 // ============================================================
-export const SAVE_VERSION = 3;
-export const GAME_VERSION = '1.0.0';
+export const SAVE_VERSION = 4;
+export const GAME_VERSION = '1.1.0';
 
 export const START_YEAR = 2027;           // Apr 1 2027 → Mar 31 2028 (2028 is a leap year)
 export const SLOTS = ['morning', 'afternoon', 'evening'];
@@ -65,7 +65,7 @@ export const STAGE_REQ = {
   5: { ap: 830, trust: 78, understanding: 70, daysInStage: 10, flags: ['met_family'], event: 'ms_wedding_vow' },
 };
 
-export const ENDING_ORDER = ['marriage', 'engaged', 'dating', 'first_love', 'good_friends', 'missed'];
+export const ENDING_ORDER = ['marriage', 'engaged', 'dating', 'zo_route', 'mutual', 'first_love', 'good_friends', 'missed'];
 
 // Mood → affection multiplier & face
 export const MOODS = {
@@ -130,4 +130,4 @@ export const NGPLUS_UNLOCKS = [
   { id: 'lucky_charm', name: 'Shrine Charm',          desc: 'Start with a lucky charm: +1 extra seeded daily opportunity.', max: 1, cost: [4] },
 ];
 
-export const ENDING_STARS = { marriage: 8, engaged: 6, dating: 5, first_love: 4, good_friends: 3, missed: 2 };
+export const ENDING_STARS = { marriage: 8, engaged: 6, dating: 5, zo_route: 4, mutual: 4, first_love: 4, good_friends: 3, missed: 2 };

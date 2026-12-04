@@ -15,7 +15,11 @@ import { TALKS } from '../src/content/talks.js';
 import { EVENTS } from '../src/content/events.js';
 import { ENDINGS, determineEnding } from '../src/content/endings.js';
 import { serialize, deserialize, validateRun } from '../src/save.js';
-import { STATS, STAGE_REQ } from '../src/config.js';
+import { STATS, STAGE_REQ, SAVE_VERSION } from '../src/config.js';
+import { ensureZo, zoLocation, zoStatus, rivalryLabel, hinodeDecides, changeZo, zoRemembers, pulls, ZO_FACES, ZO_MOODS, zoCheck } from '../src/zo.js';
+import { ZO_EVENTS, ZO_TALKS, HZ_TALKS } from '../src/content/zo_events.js';
+import { LOCATIONS } from '../src/data/locations.js';
+import { readFileSync, existsSync } from 'node:fs';
 
 let pass = 0, fail = 0; const results = [];
 function test(name, fn) {
@@ -183,15 +187,15 @@ test('Balance: thoughtful play reaches Marriage on most seeds', () => {
   for (let i = 0; i < N; i++) { const r = playYear({ seed: 'BAL-' + i, policy: 'thoughtful', background: ['social', 'brave', 'lucky', 'artist'][i % 4] }); outcomes['thoughtful ' + i] = r.ending; det.push(r.ending + ':' + r.run.hin.stage); if (r.ending === 'marriage') marriage++; }
   assert(marriage >= Math.ceil(N * 0.5), `marriage ${marriage}/${N}: ${det.join(' ')}`);
 });
-test('Balance: neglect → Missed Connection or Good Friends', () => {
-  const r = playYear({ seed: 'NEG-1', policy: 'neglect' }); outcomes.neglect = r.ending; assert(['missed', 'good_friends'].includes(r.ending), r.ending);
+test('Balance: neglect → Missed Connection, Good Friends, or Zo wins her heart', () => {
+  const r = playYear({ seed: 'NEG-1', policy: 'neglect' }); outcomes.neglect = r.ending; assert(['missed', 'good_friends', 'zo_route'].includes(r.ending), r.ending);
 });
 test('Balance: random play does not trivially reach Marriage', () => {
   let m = 0; for (let i = 0; i < 6; i++) { const r = playYear({ seed: 'RND-' + i, policy: 'random' }); outcomes['random ' + i] = r.ending; if (r.ending === 'marriage') m++; }
   assert(m <= 1, 'random marriages ' + m);
 });
 test('Balance: always-wrong answers cap the relationship (Understanding gate)', () => {
-  for (let i = 0; i < 3; i++) { const r = playYear({ seed: 'COLD-' + i, policy: 'cold' }); outcomes['cold ' + i] = r.ending; assert(['good_friends', 'missed', 'first_love'].includes(r.ending), r.ending); }
+  for (let i = 0; i < 3; i++) { const r = playYear({ seed: 'COLD-' + i, policy: 'cold' }); outcomes['cold ' + i] = r.ending; assert(['good_friends', 'missed', 'first_love', 'zo_route', 'mutual'].includes(r.ending), r.ending); }
 });
 test('Balance: a decent (65% right) player can still reach Engaged or Marriage', () => {
   let good = 0; for (let i = 0; i < 4; i++) { const r = playYear({ seed: 'DEC-' + i, policy: 'decent' }); outcomes['decent ' + i] = r.ending; if (['marriage', 'engaged'].includes(r.ending)) good++; }
@@ -289,6 +293,131 @@ test('Endings: Married players get one of five epilogues by highest stat, and ca
   }
   assert(titles.size === 5, 'five different epilogues');
   const r4 = createRun({ seed: 'END-4' }); r4.hin.stage = 4; assert(!new Game(r4).canSkipToEnding(), 'no skip before Married');
+});
+
+// ======================================================================= ZO — the rival
+const pngSize = (f) => { const b = readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+test('Zo: every sprite the game uses exists, busts and portraits are consistent sizes', () => {
+  for (const f of ZO_FACES) {
+    assert(existsSync(`assets/characters/zo/busts/${f}.png`) && existsSync(`assets/characters/zo/faces/${f}.png`), 'missing ' + f);
+    const [w, h] = pngSize(`assets/characters/zo/busts/${f}.png`); assert(w === 216 && h === 228, `bust ${f} ${w}x${h}`);
+    const [fw, fh] = pngSize(`assets/characters/zo/faces/${f}.png`); assert(fw === 180 && fh === 194, `face ${f} ${fw}x${fh}`);
+  }
+  for (const m of Object.values(ZO_MOODS)) { const p = 'assets/characters/zo/' + (m.sprite.includes('/') ? m.sprite : 'body/' + m.sprite) + '.png'; assert(existsSync(p), p); }
+  for (const i of ['neutral', 'question', 'exclaim']) assert(existsSync(`assets/characters/zo/icons/${i}.png`), i);
+  // every face used in a Zo line is a real expression
+  const faces = new Set(); const walk = (n) => { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.z !== undefined && n.f) faces.add(n.f); Object.values(n).forEach(walk); } };
+  walk(ZO_EVENTS); walk(ZO_TALKS); for (const f of faces) assert(ZO_FACES.includes(f), 'unknown Zo face ' + f);
+});
+test('Zo: schedule stays inside opening hours, varies, and is reproducible', () => {
+  const run = createRun({ seed: 'ZO-SCHED' }); new Game(run); run.zo.met = true;
+  const seen = {}; let withHer = 0, total = 0;
+  for (let d = 0; d < totalDays(); d++) for (let sl = 0; sl < 3; sl++) {
+    run.day = d; run.slot = sl; const l = zoLocation(run, d, sl); total++;
+    assert(LOCATIONS[l] || ['busy', 'home_z', 'away'].includes(l), 'bad location ' + l);
+    const L = LOCATIONS[l]; if (L) { assert(!L.slots || L.slots.includes(sl), `${l} closed in slot ${sl}`); assert(!L.school || isSchoolOpen(d), `${l} closed on day ${d}`); }
+    seen[l] = (seen[l] || 0) + 1; if (L && l === hinodeLocation(run, d, sl)) withHer++;
+  }
+  assert(Object.keys(seen).length >= 7, 'varied: ' + Object.keys(seen).join(','));
+  assert(withHer / total < 0.3, 'not glued to Hinode: ' + (withHer / total).toFixed(2));
+  const r2 = createRun({ seed: 'ZO-SCHED' }); new Game(r2); r2.zo.met = true;
+  for (let d = 10; d < 40; d++) assert(zoLocation(r2, d, 1) === zoLocation(run, d, 1), 'same seed, same day');
+});
+test('Zo: an old (v3) save without Zo loads unchanged and gains Zo safely', () => {
+  const run = createRun({ seed: 'OLD-SAVE' }); const g = new Game(run);
+  run.day = 50; run.hin.ap = 321; run.hin.trust = 33; run.stats.int = 41; addMemory(run, { id: 'old_mem', title: 'Old', text: 'Before the update' });
+  delete run.zo; const text = serialize(run); const env = JSON.parse(text); env.v = 3; delete env.data.zo;
+  const back = deserialize(JSON.stringify(env)); assert(back.v === SAVE_VERSION, 'migrated to ' + back.v);
+  const r = back.data; assert(!r.zo, 'zo not invented by the file'); const g2 = new Game(r);
+  assert(r.zo && r.zo.met === false && typeof r.zo.hz === 'number', 'zo initialised');
+  assert(r.hin.ap === 321 && r.hin.trust === 33 && r.stats.int === 41 && r.day === 50 && r.memories.some((m) => m.id === 'old_mem'), 'progress unchanged');
+  g2.beginSlot(); g2.completeSlot();   // plays on without crashing
+});
+test('Zo: exported saves include Zo; imports validate his data', () => {
+  const run = createRun({ seed: 'ZO-EXP' }); new Game(run); run.zo.met = true; run.zo.pz = 33;
+  const back = deserialize(serialize(run)).data; assert(back.zo.pz === 33 && back.zo.met === true, 'zo exported');
+  const bad = JSON.parse(serialize(run)); bad.data.zo.hz = 'lots'; delete bad.checksum;
+  let threw = false; try { deserialize(JSON.stringify(bad)); } catch (e) { threw = /zo/.test(e.message); } assert(threw, 'bad zo data rejected');
+});
+test('Love triangle 1: you win her heart while Zo stays a friend', () => {
+  const r = playYear({ seed: 'ZT-1', policy: 'thoughtful' });
+  assert(['marriage', 'engaged'].includes(r.ending), r.ending); assert(!r.run.flags.hin_with_zo, 'Zo did not win');
+  assert(r.run.zo.met, 'met Zo'); assert(r.run.zo.hz < 70, 'her feelings for Zo stayed friendly: ' + r.run.zo.hz);
+});
+test('Love triangle 2: you stay distant, Zo earns her heart (rival ending)', () => {
+  const r = playYear({ seed: 'ZT-2', policy: 'neglect', setup: (run) => { run.zo.compat = 72; } });
+  assert(r.ending === 'zo_route', r.ending); const e = r.run.events;
+  assert(e.zo_promise && e.zo_unspoken && e.zo_confession, 'earned through his story: ' + Object.keys(e).filter((k) => k.startsWith('zo_')));
+  assert(r.run.flags.hin_with_zo && r.run.zo.memories.length >= 3, 'shared history');
+});
+test('Love triangle 3: both relationships grow — your bond still decides it', () => {
+  const r = playYear({ seed: 'ZT-3', policy: 'thoughtful', setup: (run) => { run.zo.compat = 72; run.zo.zh = 60; } });
+  assert(['marriage', 'engaged'].includes(r.ending), r.ending); assert(!r.run.flags.hin_with_zo, 'she did not leave you for Zo');
+  assert(r.run.zo.together > 50, 'they still spent real time together: ' + r.run.zo.together);
+});
+test('Love triangle 4: you can become friends with Zo', () => {
+  const r = playYear({ seed: 'ZT-4', policy: 'decent', zoFriend: true });
+  assert(r.run.zo.pz >= 25, 'pz ' + r.run.zo.pz); assert(['Mutual Respect', 'Genuine Friends', 'Friendly Rivals'].includes(rivalryLabel(r.run)), rivalryLabel(r.run));
+});
+test('Love triangle 5: being hostile to Zo has consequences with Hinode', () => {
+  const run = createRun({ seed: 'ZT-5' }); const g = new Game(run); run.zo.met = true; run.zo.hz = 40; run.hin.trust = 30;
+  changeZo(run, { pz: -40, tension: 50 }); assert(rivalryLabel(run) === 'Competitive Rivals', rivalryLabel(run));
+  const talk = HZ_TALKS.find((t) => t.id === 'hz_hostile'); assert(talk.when.every((c) => zoCheck(run, c.zo || {}, {})), 'Hinode brings it up');
+  const sc = new Scene(run, { id: 'hz_hostile', lines: talk.lines }); let st; while ((st = sc.next()).type !== 'choice'); sc.choose(st.options.findIndex((o) => o.text.includes('started')));
+  assert(run.hin.trust < 30, 'trust fell: ' + run.hin.trust);
+  const ev = ZO_EVENTS.find((e) => e.id === 'zo_honest'); const sc2 = new Scene(run, { id: 'zo_honest', lines: ev.lines }); let s2; while ((s2 = sc2.next()).type !== 'choice');
+  const before = run.zo.pz; sc2.choose(s2.options.findIndex((o) => o.text.includes('Stay away'))); assert(run.zo.pz < before && run.flags.possessive_zo, 'possessive choice remembered');
+});
+test('Love triangle 6: Hinode can be emotionally conflicted (and says so in her own words)', () => {
+  const run = createRun({ seed: 'ZT-6' }); new Game(run); run.zo.met = true; run.zo.hz = 52; run.hin.stage = 2;
+  const t = HZ_TALKS.find((x) => x.id === 'hz_conflicted'); assert([].concat(t.when).every((c) => (c.zo ? zoCheck(run, c.zo) : true) && (c.stage ? run.hin.stage >= c.stage : true) && (c.stageMax ? run.hin.stage <= c.stageMax : true)), 'conflicted talk available');
+  run.events.zo_unspoken = 1; run.day = dayOf(9, 10); run.zo.hz = 56;
+  const tp = ZO_EVENTS.find((e) => e.id === 'zo_turning'); const g = new Game(run);
+  assert(tp.when.every((c) => c.fn ? c.fn(run) : c.zo ? zoCheck(run, c.zo) : true), 'turning point can happen');
+  // "What do YOU feel?" answers honestly from the actual state of both relationships
+  run.zo.hz = 80; run.hin.ap = 50; run.hin.trust = 10; assert(pulls(run).zo > pulls(run).player, 'leaning to Zo');
+  const sc = new Scene(run, { id: 'tp', lines: tp.lines }); let st; while ((st = sc.next()).type !== 'choice'); sc.choose(st.options.findIndex((o) => o.text.includes('YOU feel')));
+  const lines = []; while ((st = sc.next()).type !== 'end') if (st.type === 'line') lines.push(st.text);
+  assert(lines.some((l) => l.includes('library on a rainy day')), 'she says she leans to Zo');
+});
+test('Love triangle 8: Zo\'s ending is earned, never random or default', () => {
+  const run = createRun({ seed: 'ZT-8' }); new Game(run); const z = run.zo; z.met = true;
+  Object.assign(z, { hz: 85, ztrust: 80, compat: 70 }); run.hin.ap = 60; run.hin.trust = 10;
+  assert(hinodeDecides(run) === 'decline', 'needs his story events first');
+  run.events.zo_promise = 1; run.events.zo_unspoken = 1; assert(hinodeDecides(run) === 'accept', 'earned');
+  run.hin.stage = 3; assert(hinodeDecides(run) === 'decline', 'never while she is dating you');
+  run.hin.stage = 1; z.hz = 65; assert(hinodeDecides(run) === 'decline', 'not without strong feelings');
+  const ends = {}; for (const [pol, n] of [['random', 4], ['cold', 3], ['decent', 3]]) for (let i = 0; i < n; i++) { const e = playYear({ seed: `ZD-${pol}-${i}`, policy: pol }).ending; ends[e] = (ends[e] || 0) + 1; }
+  assert((ends.zo_route || 0) <= 5, 'Zo is not the default: ' + JSON.stringify(ends));
+});
+test('Endings: Mutual Understanding and Zo epilogues on the original endings', () => {
+  const run = createRun({ seed: 'ZT-M' }); new Game(run); run.zo.met = true; run.zo.pz = 40; run.flags.zo_honest_good = 1; run.hin.stage = 2;
+  assert(determineEnding(run) === 'mutual', determineEnding(run));
+  run.flags.hin_with_zo = 1; assert(determineEnding(run) === 'zo_route', 'rival ending');
+  delete run.flags.hin_with_zo; run.hin.stage = 4; assert(determineEnding(run) === 'engaged', 'your romance wins over everything');
+  const ed = endingFor(run, 'engaged'); assert(ed.lines.some((l) => l.n && l.n.includes('Zo was the first to congratulate')), 'Zo accepts it, as a friend');
+  const fin = ed.lines[ed.lines.length - 1]; assert(/ENDING/.test(fin.n), 'ending title stays last');
+  for (const id of ['zo_route', 'mutual']) assert(ENDINGS[id].lines.length > 6, id);
+});
+test('Memories: what Zo and Hinode remember changes later scenes', () => {
+  const run = createRun({ seed: 'ZT-MEM' }); const g = new Game(run); run.zo.met = true; run.zo.hz = 40; run.events.zo_familiar = 1; run.day = dayOf(5, 20);
+  const ev = ZO_EVENTS.find((e) => e.id === 'zo_quiet'); const sc = new Scene(run, { id: 'zo_quiet', lines: ev.lines }); let st; while ((st = sc.next()).type !== 'choice');
+  sc.choose(0); while (sc.next().type !== 'end');
+  assert(zoRemembers(run, 'interrupted'), 'Zo remembers you interrupted');
+  // her dream: Zo's reaction depends on what happened between her and you
+  run.flags.argument_seen = run.day; run.flags.argument_bad = 1;
+  const dr = ZO_EVENTS.find((e) => e.id === 'zo_dream'); const s2 = new Scene(run, { id: 'zo_dream', lines: dr.lines }); const t = []; let x; while ((x = s2.next()).type !== 'end') if (x.type === 'line') t.push(x.text);
+  assert(t.some((l) => l.includes('It\'s not me she needs')), 'he sends you to her'); assert(!run.flags.supported_dream, 'does not bypass your own story step');
+  // Hinode keeps her own memories of Zo
+  run.events.zo_promise = 1; const pk = ZO_EVENTS.find((e) => e.id === 'zo_promise'); const s3 = new Scene(run, { id: 'zo_promise', lines: pk.lines }); let y; while ((y = s3.next()).type !== 'choice'); s3.choose(1); while (s3.next().type !== 'end');
+  assert(run.memories.some((m) => m.base === 'zo_promise' && m.cat === 'zo'), 'Hinode remembers Zo\'s promise');
+});
+test('Zo: interactions work through the game API', () => {
+  const run = createRun({ seed: 'ZT-ACT' }); const g = new Game(run); run.zo.met = true; run.day = 12; run.slot = 1;
+  const k = run.day * 3 + run.slot; run.zo.override[k] = 'library'; run.location = 'library';
+  const ids = g.actions().filter((a) => a.kind === 'zo').map((a) => a.id); for (const id of ['z_talk', 'z_hinode', 'z_time', 'z_challenge', 'z_observe']) assert(ids.includes(id), 'has ' + id);
+  for (const id of ['z_observe', 'z_hinode', 'z_talk']) { const r = g.perform(id); assert(r.ok, id + ' ' + r.reason); if (r.scene) playScene(g, r.scene, { choice: 'random' }, { next: () => 0.3, chance: () => true }); }
+  assert(run.zo.playerTalks === 1 && g.perform('z_hinode').ok === false, 'once a day');
 });
 // ---------------- Report
 for (const r of results) console.log(r[0] === 'PASS' ? '✓' : '✗', r[1], r[2] ? '— ' + r[2] : '');

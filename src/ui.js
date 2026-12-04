@@ -14,13 +14,15 @@ import { Audio } from './audio.js';
 import { MEM_CATS, memorySummary } from './memory.js';
 import { compatibility } from './affection.js';
 import { ENDINGS, MARRIAGE_VARIANTS, endingFor } from './content/endings.js';
+import { ensureZo, zoSpriteUrl, zoBustUrl, zoFaceUrl, ZO_MOODS, zoStatus, rivalryLabel, zoImpression, zoLocation, ZO_STATUS } from './zo.js';
+import { ZO_EVENT_TITLES } from './content/zo_events.js';
 import * as Save from './save.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const INDOOR = new Set(['home', 'classroom', 'library', 'clubroom', 'cafe', 'konbini', 'bookstore', 'arcade', 'wagashi', 'shotengai', 'entrance', 'cafeteria', 'music', 'gym', 'infirmary']);
 const SCHOOL = new Set(['classroom', 'library', 'rooftop', 'schoolyard', 'clubroom', 'entrance', 'cafeteria', 'music', 'gym', 'infirmary']);
-const DELTA_LABEL = { int: 'INT', cha: 'CHA', fit: 'FIT', cre: 'CRE', con: 'CON', money: '¥', energy: 'Energy', mood: 'Mood', rep: 'Rep', ap: '♥ Affection', trust: 'Trust' };
+const DELTA_LABEL = { zo: 'Zo', int: 'INT', cha: 'CHA', fit: 'FIT', cre: 'CRE', con: 'CON', money: '¥', energy: 'Energy', mood: 'Mood', rep: 'Rep', ap: '♥ Affection', trust: 'Trust' };
 
 export class UI {
   constructor() {
@@ -294,6 +296,13 @@ export class UI {
     b.hidden = false; $('#sprite').hidden = true;
   }
   hideBust() { $('#bust').hidden = true; }
+  showZoBust(face) {
+    const b = $('#zo-bust'); if (!this.inVN) return;
+    const url = zoBustUrl(face);
+    if (!b.src.endsWith(url)) { b.src = url; if (b.hidden) { b.classList.remove('enter'); void b.offsetWidth; b.classList.add('enter'); } }
+    b.hidden = false; $('#zo-sprite').hidden = true; $('#stage').classList.add('duo');
+  }
+  hideZoBust() { $('#zo-bust').hidden = true; $('#stage').classList.remove('duo'); $('#stage').removeAttribute('data-speaker'); }
   async showCG(name) {
     const el = $('#cg');
     if (!name) { if (!el.hidden) { el.classList.remove('on'); await wait(200); el.hidden = true; } return; }
@@ -304,7 +313,7 @@ export class UI {
   setVNMode(on) {
     this.inVN = on;
     if (on) $('#hinode-here').hidden = true;
-    if (!on) { this.hideBust(); this.renderStageSprite(); $('#sprite').classList.remove('vn-up'); if (this.game) $('#loc-tag').textContent = LOCATIONS[this.game.run.location]?.name || ''; }
+    if (!on) { this.hideBust(); this.hideZoBust(); this.renderStageSprite(); $('#sprite').classList.remove('vn-up'); if (this.game) $('#loc-tag').textContent = LOCATIONS[this.game.run.location]?.name || ''; }
     $('#panel').style.pointerEvents = on ? 'none' : ''; $('#panel').style.opacity = on ? '.5' : '';
     $('#bottombar').style.pointerEvents = on ? 'none' : '';
   }
@@ -313,6 +322,14 @@ export class UI {
     if (here && !this.inVN) { this.showSprite(g.spriteForMood()); this.setEmote(MOODS[g.run.hin.mood]?.emote); }
     else if (!this.inVN) { this.showSprite(null); }
     const tag = $('#hinode-here'); tag.hidden = !here || this.inVN; tag.innerHTML = `<img src="assets/characters/hinode/v3/mini_1.png" alt=""> Hinode is here`;
+    // Zo, when he's at the same place (after you've met him)
+    const zh = g.zoHere(); const zs = $('#zo-sprite');
+    if (zh && !this.inVN) { const url = zoSpriteUrl(g.zoSprite()); if (!zs.src.endsWith(url)) { zs.src = url; zs.classList.remove('enter'); void zs.offsetWidth; zs.classList.add('enter'); } zs.classList.toggle('chibi', g.zoSprite().startsWith('chibi/')); zs.hidden = false; }
+    else if (!this.inVN) zs.hidden = true;
+    $('#stage').classList.toggle('both-here', !!(zh && here && !this.inVN));
+    const zt = $('#zo-here'); zt.hidden = !zh || this.inVN;
+    zt.innerHTML = here && zh ? `<img src="assets/characters/zo/icons/question.png" alt=""> Hinode &amp; Zo are both here` : `<img src="assets/characters/zo/icons/neutral.png" alt=""> Zo is here`;
+    zt.classList.toggle('both', !!(here && zh)); tag.classList.toggle('with-zo', !!(here && zh));
   }
   floatEffects(list) {
     const host = $('#floaters'); let i = 0;
@@ -423,6 +440,7 @@ export class UI {
     if (!g.schoolDay() && g.schoolOpen() && run.slot < 2 && SCHOOL.has(run.location)) html += `<div class="opp">No lessons today — the school is open for clubs, self-study and supplementary classes.</div>`;
     const hk = g.hinodeAt();
     if (!g.hinodeHere() && run.hin.stage >= 3 && LOCATIONS[hk]) html += `<div class="opp">♥ Hinode texted: "I'm at ${E(LOCATIONS[hk].name)} right now~"</div>`;
+    if (g.zoHere()) { const z = ensureZo(run); html += `<div class="opp zo-note"><img src="assets/characters/zo/icons/${g.hinodeHere() ? 'question' : 'neutral'}.png" alt=""> ${g.hinodeHere() ? 'Zo is here with Hinode.' : 'Zo is here.'} He seems ${E((ZO_MOODS[z.mood] || ZO_MOODS.calm).name.toLowerCase())}.</div>`; }
     html += `<div class="act-grid">${acts.map((a) => this.actButton(a)).join('')}</div>`;
     if (!acts.some((a) => a.enabled && !a.noSlot)) html += `<p class="muted">Nothing to do here right now. Try the Map.</p>`;
     return html;
@@ -434,7 +452,7 @@ export class UI {
       if (!a.enabled) return `<button class="act hinode" disabled><b>${E(a.name)}</b><small class="why">${E(a.reason)}</small></button>`;
       return `<div class="act hinode"><b>${E(a.name)}</b><small>Doesn't use a time slot. One per day.</small><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${gifts.map((id) => `<button class="btn small" data-gift="${id}">${E(ITEMS[id].name)}${this.game.run.inventory[id] > 1 ? ' ×' + this.game.run.inventory[id] : ''}</button>`).join('')}</div></div>`;
     }
-    const cls = a.kind === 'hinode' ? 'hinode' : a.kind === 'shop' ? 'shop' : '';
+    const cls = a.kind === 'hinode' ? 'hinode' : a.kind === 'shop' ? 'shop' : a.kind === 'zo' ? 'zo' : '';
     return `<button class="act ${cls}" data-do="${a.id}" ${a.enabled ? '' : 'disabled'}><b>${E(a.name)}</b><small>${E(a.desc || '')}</small>${a.preview ? `<small class="pv">${E(a.preview)}${a.noSlot ? ' · free' : ''}</small>` : a.noSlot ? '<small class="pv">Doesn\'t use time</small>' : ''}${a.enabled ? '' : `<small class="why">${E(a.reason || '')}</small>`}</button>`;
   }
 
@@ -465,7 +483,7 @@ export class UI {
     let html = `<h3><span>Where to? <small>Travelling is free — actions use time.</small></span></h3><p class="muted" style="margin:-4px 0 8px;font-size:12px">Asahigaoka High: ${sch}. School is open Monday–Saturday.</p><div class="map-areas">`;
     for (const area of AREAS) {
       const ls = locs.filter((l) => l.area === area.id); if (!ls.length) continue;
-      html += `<div class="area"><h4>${E(area.name)}</h4><div class="map-grid">${ls.map((l) => `<button class="loc ${l.here ? 'here' : ''} ${l.truancy ? 'truant' : ''}" data-go="${l.id}" ${l.open ? '' : 'disabled'} title="${E(l.desc)}">${E(l.name)}${l.hinodeHint ? `<span class="heart ${l.hinodeHint === 'maybe' ? 'maybe' : ''}" title="${l.hinodeHint === 'sure' ? 'Hinode is here' : l.hinodeHint === 'hint' ? 'You heard she might be here' : 'Hinode is often here around now'}">♥${l.hinodeHint === 'maybe' ? '?' : ''}</span>` : ''}${l.opp ? '<span class="star">★</span>' : ''}<small>${l.open ? (l.here ? 'You are here' : '') : E(l.reason)}</small></button>`).join('')}</div></div>`;
+      html += `<div class="area"><h4>${E(area.name)}</h4><div class="map-grid">${ls.map((l) => `<button class="loc ${l.here ? 'here' : ''} ${l.truancy ? 'truant' : ''}" data-go="${l.id}" ${l.open ? '' : 'disabled'} title="${E(l.desc)}">${E(l.name)}${l.hinodeHint ? `<span class="heart ${l.hinodeHint === 'maybe' ? 'maybe' : ''}" title="${l.hinodeHint === 'sure' ? 'Hinode is here' : l.hinodeHint === 'hint' ? 'You heard she might be here' : 'Hinode is often here around now'}">♥${l.hinodeHint === 'maybe' ? '?' : ''}</span>` : ''}${l.zo ? '<span class="zo-pin" title="Zo is here">Z</span>' : ''}${l.opp ? '<span class="star">★</span>' : ''}<small>${l.open ? (l.here ? 'You are here' : '') : E(l.reason)}</small></button>`).join('')}</div></div>`;
     }
     html += `</div><p class="legend">♥ Hinode (♥? = where you've seen her at this time before) · ★ today's opportunity · dashed = skipping class</p>`;
     return html;
@@ -502,9 +520,23 @@ export class UI {
       <h3>Coming up</h3><div class="list">${upcoming.map(([d, l]) => `<div class="card"><span class="d">${fmtDate(d)}${d === run.day ? ' (today)' : ` (in ${d - run.day} days)`}</span>${l.map((x) => E(x.label)).join(', ')}</div>`).join('') || '<p class="muted">Nothing scheduled.</p>'}</div>`;
   }
 
+  /** Zo's profile: what the player can actually observe — words, not hidden numbers. */
+  zoProfile() {
+    const run = this.game.run, z = ensureZo(run); const st = zoStatus(run);
+    const known = z.memories.filter((m) => m.seen);
+    const feel = (v, words) => words[Math.min(words.length - 1, Math.max(0, Math.floor(v / (100 / words.length))))];
+    const where = zoLocation(run); const whereTxt = LOCATIONS[where] ? (where === run.location ? 'Here, right now.' : 'Somewhere around town.') : where === 'busy' ? 'In class.' : where === 'away' ? 'Out of town.' : 'At home.';
+    return `<div class="end-grid zo-profile"><div><h3>Zo</h3><img class="zo-portrait" src="${zoBustUrl((ZO_MOODS[z.mood] || ZO_MOODS.calm).face)}" alt="Zo">
+      <div class="card">Third-year · Same class as Hinode since first year · Library committee · His family runs Hondana Books. Quiet, observant, terrible at saying what he means.</div>
+      <div class="card"><span class="t">You and Zo:</span> <b>${E(rivalryLabel(run))}</b><br><span class="t">He seems:</span> ${E((ZO_MOODS[z.mood] || ZO_MOODS.calm).name)}<br><span class="t">Where:</span> ${E(whereTxt)}</div>
+      <h3>Hinode &amp; Zo</h3><div class="card"><span class="t">${E(ZO_STATUS[st])}</span><br>${E(zoImpression(run))}</div>
+      <div class="card"><span class="t">How Zo seems around you:</span> ${E(feel(z.pz + 50, ['Cold', 'Guarded', 'Polite', 'Warm', 'Like a friend']))}<br><span class="t">Rivalry:</span> ${E(feel(z.tension, ['Calm', 'A little tense', 'Tense', 'Very tense']))}<br><span class="t">His confidence:</span> ${E(feel(z.conf, ['Shaky', 'Quiet', 'Steady', 'Sure of himself']))}</div></div>
+      <div><h3>Moments you know about</h3><div class="list">${known.slice().reverse().map((m) => `<div class="card"><span class="d">${fmtDate(m.day)}</span><span class="t">${E(m.title)}</span><br>${E(m.text)}</div>`).join('') || '<p class="muted">You don\'t know much about him yet.</p>'}</div>
+      ${z.news.length ? `<h3>Things you heard</h3><div class="list">${z.news.slice().reverse().map((n) => `<div class="card"><span class="d">${fmtDate(n.day)}</span>${E(n.text)}</div>`).join('')}</div>` : ''}</div></div>`;
+  }
   panelStatus() {
     const run = this.game.run; const t = this.statusTab;
-    const tabs = [['hinode', 'Hinode'], ['memories', 'Memories'], ['album', 'Album'], ['diary', 'Diary'], ['promises', 'Promises'], ['log', 'Dialogue Log'], ['runs', 'Past Runs']];
+    const tabs = [['hinode', 'Hinode'], ...(ensureZo(run).met ? [['zo', 'Zo']] : []), ['memories', 'Memories'], ['album', 'Album'], ['diary', 'Diary'], ['promises', 'Promises'], ['log', 'Dialogue Log'], ['runs', 'Past Runs']];
     let html = `<div class="tabs">${tabs.map(([id, n]) => `<button data-stab="${id}" class="${t === id ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     if (t === 'hinode') {
       const h = run.hin; const hist = h.moodHist.slice(-8).reverse();
@@ -514,6 +546,7 @@ export class UI {
         <h3>Recent moods</h3><div class="list">${hist.map((x) => `<div class="card"><span class="d">${fmtDate(x.day)} ${SLOT_LABELS[x.slot] || ''}</span><i style="display:inline-block;width:8px;height:8px;background:${MOODS[x.mood].color};margin-right:6px"></i>${MOODS[x.mood].name}</div>`).join('') || '<p class="muted">—</p>'}</div></div>
         <div><h3>What you know about her</h3><div class="list">${prefs}</div><h3>Where you've seen her</h3><div class="list">${sched || '<p class="muted">You haven\'t learned her routine yet.</p>'}</div></div></div>`;
     }
+    if (t === 'zo') html += this.zoProfile();
     if (t === 'memories') {
       const s = memorySummary(run);
       html += `<p class="muted">She remembers ${s.total} things about your year together.</p>`;
@@ -654,6 +687,7 @@ export class UI {
       <div class="card"><span class="t">Read her mood.</span> Affection is how close she feels; Mood is how she feels <i>right now</i>. Teasing works when she's playful and backfires when she's tired. <b>Understanding</b> measures how well your recent words fit her mood — every relationship stage needs it.</div>
       <div class="card"><span class="t">Remember what matters.</span> Learn her favourites, keep your promises, remember her birthday. She remembers too.</div>
       <div class="card"><span class="t">Five stages.</span> Acquaintances → Crush → Dating → Engaged → Married. Each stage needs Affection, Trust, Understanding, sometimes stats or items, and a story moment you can't skip.</div>
+      <div class="card"><span class="t">Zo, the rival.</span> Hinode's quiet classmate has his own routine, his own feelings and his own story with her. Talk with him, study together, challenge him, or keep your distance — he can become a friend, a rival, or both. If you drift away from Hinode, he may be there when you aren't. She makes her own choice in the end, based on everything that happened. Zo's places show as <b>Z</b> on the Map; his profile is under Status ▸ Zo.</div>
       <div class="card"><span class="t">Roguelite.</span> Every year has a seed: different traits, schedules, weather, hidden stories. Finish a year to earn Memory Stars and buy New Game+ unlocks.</div>
     </div>`);
   }
@@ -662,7 +696,7 @@ export class UI {
       const m = this.meta;
       b.innerHTML = `<h2>Memories &amp; Unlocks</h2><p>Memory Stars: <b style="color:var(--gold)">★ ${m.stars}</b> · Years completed: ${m.totalRuns || 0}</p>
       <h3>New Game+ Unlocks</h3><div class="items">${NGPLUS_UNLOCKS.map((u) => { const lvl = m.unlocks[u.id] || 0; const c = unlockCost(u.id, m); return `<div class="item"><b>${E(u.name)} ${u.max > 1 ? `(${lvl}/${u.max})` : lvl ? '✓' : ''}</b><small>${E(u.desc)}</small><div class="row"><span class="price">${c == null ? 'Maxed' : '★ ' + c}</span><button class="btn small" data-unlock="${u.id}" ${c != null && m.stars >= c ? '' : 'disabled'}>Unlock</button></div></div>`; }).join('')}</div>
-      <h3>Endings (${ENDING_ORDER.filter((id) => m.endingsSeen[id]).length - (m.endingsSeen.marriage ? 1 : 0) + Object.keys(m.marriageSeen || {}).length}/10)</h3><div class="list">${ENDING_ORDER.map((id) => id === 'marriage'
+      <h3>Endings (${ENDING_ORDER.filter((id) => m.endingsSeen[id]).length - (m.endingsSeen.marriage ? 1 : 0) + Object.keys(m.marriageSeen || {}).length}/12)</h3><div class="list">${ENDING_ORDER.map((id) => id === 'marriage'
         ? Object.entries(MARRIAGE_VARIANTS).map(([k, v]) => `<div class="card">${m.marriageSeen?.[k] ? `<span class="t">Marriage Ending · ${E(v.stat)}</span> — "${E(v.title)}" ×${m.marriageSeen[k]}` : `<span class="muted">??? — Marriage Ending · ${E(v.stat)} highest</span>`}</div>`).join('')
         : `<div class="card">${m.endingsSeen[id] ? `<span class="t">${E(ENDINGS[id].subtitle)}</span> — "${E(ENDINGS[id].title)}" ×${m.endingsSeen[id]}` : '<span class="muted">??? — not yet seen</span>'}</div>`).join('')}</div>
       <h3>Album across all years</h3><div class="album">${Object.entries(m.album).map(([id, a], i) => this.photoCard({ ...a, id }, i, 'Year ' + a.firstRun)).join('') || '<p class="muted">Complete a year to fill the album.</p>'}</div>
@@ -693,7 +727,7 @@ export class UI {
     const kept = run.promises.filter((p) => p.state === 'kept').length, broken = run.promises.filter((p) => p.state === 'broken').length;
     const gifts = run.memories.filter((m) => m.cat === 'gift').length;
     $('#screen-ending').innerHTML = `<div class="end-wrap">
-      <div class="end-hero pixel-frame"><canvas id="end-bg" width="320" height="180"></canvas>${ed.cg ? `<img class="end-cg" src="${cgUrl(ed.cg)}" alt="">` : `<img src="${spriteUrl(id === 'missed' ? 'outfits/uniform_back' : ({ marriage: 'v3/body_kimono', engaged: 'v3/bust_cheek', dating: 'v3/chibi_love', first_love: 'v3/chibi_hold', good_friends: 'v3/body_u_wave' }[id] || 'v3/body_u_front'))}" alt="">`}</div>
+      <div class="end-hero pixel-frame"><canvas id="end-bg" width="320" height="180"></canvas>${ed.cg ? `<img class="end-cg" src="${cgUrl(ed.cg)}" alt="">` : `<img src="${spriteUrl(id === 'missed' ? 'outfits/uniform_back' : ({ marriage: 'v3/body_kimono', engaged: 'v3/bust_cheek', dating: 'v3/chibi_love', first_love: 'v3/chibi_hold', good_friends: 'v3/body_u_wave', zo_route: 'v3/body_u_wave', mutual: 'v3/chibi_giggle' }[id] || 'v3/body_u_front'))}" alt="">`}${['zo_route', 'mutual'].includes(id) ? `<img class="end-zo" src="assets/characters/zo/body/${id === 'zo_route' ? 'front' : 'front2'}.png" alt="Zo">` : ''}</div>
       <div class="end-title"><div class="sub">${E(ed.subtitle.toUpperCase())}</div><div class="main">${E(ed.title)}</div><div class="muted">${E(run.playerName)} & Hinode · Seed ${E(run.seed)}${run.ngPlus ? ' · NG+' + run.ngPlus : ''}</div></div>
       <div class="end-grid">
         <div class="pixel-frame" style="padding:12px"><h3>Final statistics</h3>${STATS.map((k) => this.meter(STAT_NAMES[k], effStat(run, k), 100, 'var(--pink2)')).join('')}${this.meter('Affection', run.hin.ap, 1000, 'var(--pink2)')}${this.meter('Trust', run.hin.trust, 100, 'var(--sky)')}${this.meter('Understanding', run.hin.understanding, 100, 'var(--gold)')}
@@ -710,6 +744,13 @@ export class UI {
   act_end_title() { this.game = null; this.showTitle(); }
 
   // ======================================================== misc
+  /** "Rival event" banner that slides across the scene when a Zo story event begins. */
+  rivalBanner(title) {
+    const el = document.createElement('div'); el.className = 'rival-banner';
+    el.innerHTML = `<img src="assets/characters/zo/icons/exclaim.png" alt=""><span><small>Rival Event</small><b></b></span>`;
+    el.querySelector('b').textContent = title; $('#stage').appendChild(el); this.audio.sfx('select');
+    setTimeout(() => el.remove(), 2600);
+  }
   toast(text, cls = '') { const el = document.createElement('div'); el.className = 'toast ' + cls; el.innerHTML = `<span class="toast-title">Notification</span><span class="toast-text"></span>`; el.querySelector('.toast-text').textContent = text; $('#toasts').appendChild(el); setTimeout(() => el.remove(), 3200); }
   async fade(on) { $('#fade').classList.toggle('on', on); await wait(on ? 380 : 250); }
 }

@@ -56,6 +56,7 @@ export function applyTalkResult(run, quality) {
 export function stageCheck(run, to = run.hin.stage + 1) {
   const req = STAGE_REQ[to]; const h = run.hin; const missing = [];
   if (!req) return { ok: false, missing: ['Final stage reached'] };
+  if (run.flags.hin_with_zo) return { ok: false, missing: ['Hinode chose Zo. You are still her favourite junior.'], event: req.event };
   if (h.ap < req.ap) missing.push(`Affection ${Math.floor(h.ap)}/${req.ap}`);
   if (h.trust < req.trust) missing.push(`Trust ${Math.floor(h.trust)}/${req.trust}`);
   if (req.understanding && h.understanding < req.understanding) missing.push(`Understanding ${Math.floor(h.understanding)}/${req.understanding} (choose words that fit her mood)`);

@@ -403,3 +403,53 @@ table.cmp th { background: var(--plum2); color: #c2427a; } table.cmp th, table.c
 .bb-tip::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top-color: #e0558f; border-bottom: 0; }
 @keyframes tip-in { from { opacity: 0; transform: translate(-50%, -80%) scale(.7); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { #bottombar button, #bottombar button > span, .bb-tip, .skip-ending, .skip-ending .se-ring { animation: none !important; transition: none !important; } }
+
+/* ======================================================================
+   Zo — the rival. Teal accents (his eyes) so he always reads at a glance.
+   ====================================================================== */
+:root { --zo: #2bb5b0; --zo-dark: #1d6f7a; --zo-ink: #12343c; }
+/* on the stage (outside dialogue) */
+.zo-sprite { left: 74%; height: 60%; image-rendering: pixelated; filter: drop-shadow(3px 3px 0 rgba(0,0,0,.35)); }
+.zo-sprite.chibi { height: 46%; }
+.stage.both-here #sprite { left: 34%; }
+.stage.both-here #emote { left: 40%; }
+.zo-tag { top: 44px; background: var(--zo); border-color: #dff8f6; }
+.zo-tag.both { top: 8px; background: linear-gradient(90deg, var(--rose), var(--zo)); }
+.here-tag.with-zo { display: none; }
+/* in dialogue: Zo's bust on the right, Hinode's moves left when both are in the scene */
+.zo-bust { left: 72%; bottom: 30%; height: 58%; image-rendering: pixelated; transition: filter .2s, transform .25s; }
+.stage:not(.duo) .zo-bust { left: 50%; bottom: 30%; height: 62%; }
+.stage.duo #bust { left: 30%; transition: left .25s, filter .2s; }
+.stage[data-speaker=zo] #bust { filter: brightness(.62) saturate(.8) drop-shadow(4px 4px 0 rgba(0,0,0,.35)); }
+.stage[data-speaker=hinode] .zo-bust, .stage[data-speaker=none] .zo-bust { filter: brightness(.62) saturate(.8) drop-shadow(4px 4px 0 rgba(0,0,0,.35)); }
+.stage[data-speaker=zo] .zo-bust { filter: drop-shadow(4px 4px 0 rgba(0,0,0,.35)); transform: translateX(-50%) translateY(-1%); }
+.vn-name.zo { border-image: none; border: 2px solid #dff8f6; border-radius: 8px; background: linear-gradient(180deg, var(--zo), var(--zo-dark)); padding: 2px 14px; color: #fff; text-shadow: 1px 1px 0 var(--zo-ink); box-shadow: 0 2px 0 var(--zo-ink); letter-spacing: 1px; }
+.vn-box.zo-speaking .vn-portrait img { box-shadow: 0 0 0 2px var(--zo), 0 0 0 4px var(--zo-ink); image-rendering: pixelated; background: #e6f6f5; object-fit: cover; }
+/* actions with Zo */
+.act.zo { border-image: none; border: 2px solid var(--zo); background: linear-gradient(180deg, #effbfa, #d7f2f0); border-radius: 8px; }
+.act.zo b { color: var(--zo-dark); } .act.zo b::before { content: '◆ '; color: var(--zo); }
+.act.zo small { color: #3c6a70; } .act.zo:disabled { opacity: .55; }
+.opp.zo-note { background: #e3f7f5; border-color: var(--zo); color: var(--zo-ink); display: flex; align-items: center; gap: 8px; }
+.opp.zo-note img, .zo-tag img { image-rendering: pixelated; }
+.opp.zo-note img { width: 28px; height: 28px; }
+.loc .zo-pin { display: inline-block; margin-left: 4px; padding: 0 4px; font-size: 11px; line-height: 15px; color: #fff; background: var(--zo); border-radius: 4px; vertical-align: 1px; }
+/* rival event banner */
+.rival-banner { position: absolute; z-index: 30; left: 0; top: 16%; display: flex; align-items: center; gap: 10px; padding: 8px 22px 8px 10px; pointer-events: none;
+  background: linear-gradient(90deg, var(--zo-ink), var(--zo-dark) 70%, transparent); color: #fff; font-family: var(--font); animation: rival-in 2.6s cubic-bezier(.2,.9,.3,1) forwards; }
+.rival-banner img { width: 40px; height: 40px; image-rendering: pixelated; }
+.rival-banner small { display: block; font-size: 11px; letter-spacing: 3px; color: #8ff0e8; text-transform: uppercase; }
+.rival-banner b { display: block; font-size: clamp(15px, 2.2cqw, 24px); text-shadow: 2px 2px 0 var(--zo-ink); }
+@keyframes rival-in { 0% { transform: translateX(-105%); opacity: 0; } 14% { transform: translateX(0); opacity: 1; } 80% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-30%); opacity: 0; } }
+/* profile */
+.zo-profile .zo-portrait { width: 120px; float: right; margin: 0 0 6px 8px; border: 2px solid var(--zo); background: #e6f6f5; image-rendering: pixelated; }
+@media (max-width: 640px) {
+  .zo-sprite { left: 76%; height: 52%; } .stage.both-here #sprite { left: 30%; }
+  .zo-bust { left: 74%; bottom: 4%; height: 50%; } .stage:not(.duo) .zo-bust { left: 50%; bottom: 4%; height: 56%; } .stage.duo #bust { left: 28%; }
+  .zo-tag { top: 38px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .rival-banner { animation: none; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .zo-bust { left: 46%; bottom: 4%; height: 62%; } .stage:not(.duo) .zo-bust { left: 30%; bottom: 4%; height: 66%; } .stage.duo #bust { left: 20%; }
+  .zo-sprite { left: 70%; } .zo-tag { top: 36px; }
+}
+.end-hero img.end-zo { left: 66%; height: 62%; image-rendering: pixelated; }

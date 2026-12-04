@@ -1,12 +1,16 @@
-// The six endings. Each has its own scene, background, expression and title.
+// The endings. Each has its own scene, background, expression and title.
+// Zo (the rival) adds two outcomes and a short epilogue line to every other ending, based on your history with him.
 const H = (h, f, e) => ({ h, f, e });
 const N = (n) => ({ n });
+const Z = (z, f, e) => ({ z, f, e });
 
 export function determineEnding(run) {
-  const h = run.hin;
+  const h = run.hin; const z = run.zo || {};
   if (h.stage >= 5) return 'marriage';
   if (h.stage === 4) return 'engaged';
   if (h.stage === 3) return 'dating';
+  if (run.flags.hin_with_zo) return 'zo_route';                                     // earned by Zo, never the default
+  if (z.met && z.pz >= 30 && run.flags.zo_honest_good) return 'mutual';
   if (h.stage === 2) return 'first_love';
   if (h.ap >= 140 || h.trust >= 28) return 'good_friends';
   return 'missed';
@@ -54,16 +58,73 @@ export const MARRIAGE_VARIANTS = {
     N('At the shrine you give the speech yourself. Her father nods once, firmly. From him, that is a standing ovation.'),
     ...WEDDING_CLOSE('THE END — The Bravest Junior.')] },
 };
-/** The ending to play: Marriage is split into five stat-based epilogues. */
+/** What became of Zo, added near the end of each ending (before the title line). */
+export function zoCoda(run, id) {
+  const z = run.zo; if (!z || !z.met || id === 'zo_route' || id === 'mutual') return [];
+  const f = run.flags; const friend = z.pz >= 25, hostile = z.pz <= -20;
+  if (['marriage', 'engaged', 'dating'].includes(id)) {
+    if (friend) return [N('Zo was the first to congratulate you. He stood a little apart, then shook your hand like he meant it.'), Z('...Look after her. Or I\'ll find out. I always find out.', 'smile')];
+    if (hostile) return [N('Zo sent a short message: "Congratulations." Nothing else. You hope, one day, there will be more.')];
+    if (f.zo_rejected) return [N('Zo left for Tokyo a week early. On his desk he left one print for Hinode: her, laughing, slightly out of focus. "For the album," the note said.')];
+    return [N('Somewhere in Tokyo, a quiet boy with an unruly curl opens a letter with a photo inside, and smiles.')];
+  }
+  if (id === 'missed') return z.hz >= 55 ? [N('You hear Zo saw her off. That he carried her suitcase all the way to the platform, and never said a word about how he felt.')] : [];
+  if (id === 'good_friends' || id === 'first_love') return friend ? [N('Later, Zo sits beside you on the riverbank. Neither of you says much. You don\'t need to.'), Z('...Same time next year? I\'ll bring onigiri.', 'content')] : [];
+  return [];
+}
+function withCoda(lines, coda) {
+  if (!coda.length) return lines;
+  let i = lines.length - 1; while (i > 0 && !(lines[i].n && /ENDING|THE END/.test(lines[i].n))) i--;
+  if (i <= 0) return [...lines, ...coda];
+  return [...lines.slice(0, i), { show: null }, ...coda, ...lines.slice(i)];
+}
+/** The ending to play: Marriage is split into five stat-based epilogues; Zo adds his epilogue line. */
 export function endingFor(run, id) {
   const base = ENDINGS[id];
-  if (id !== 'marriage') return { ...base, id };
+  if (id !== 'marriage') return { ...base, id, lines: withCoda(base.lines, zoCoda(run, id)) };
   const v = run.endingVariant || topStat(run); const mv = MARRIAGE_VARIANTS[v];
   const opening = base.lines.slice(0, base.lines.findIndex((l) => l.n === '— Five years later —') - 2);
-  return { ...base, id, variant: v, title: mv.title, subtitle: `Marriage Ending · ${mv.stat}`, lines: [...opening, ...mv.lines] };
+  return { ...base, id, variant: v, title: mv.title, subtitle: `Marriage Ending · ${mv.stat}`, lines: withCoda([...opening, ...mv.lines], zoCoda(run, id)) };
 }
 
 export const ENDINGS = {
+  zo_route: {
+    title: 'Someone Else\'s Sunrise', subtitle: 'Rival Ending · Zo', bg: 'station', face: 'calm', sprite: 'stand_smile', music: 'bittersweet',
+    lines: [
+      { bg: 'station' },
+      N('March 31st. Asahigaoka Station. Two suitcases on the platform, not one.'),
+      N('Zo got into a university in Tokyo too. Twenty minutes from hers by train. He says that\'s a coincidence. Nobody believes him.'),
+      { show: 'stand_smile' },
+      H('{JR}! You came!', 'smile'),
+      H('I wanted to say thank you. For this whole year. For being my junior. For being honest with me, even when it was hard.', 'calm'),
+      Z('...Thank you. For not making it ugly. I know it would have been easy to.', 'gentle'),
+      H('Take care of the club, okay? And send me photos of the cherry trees. Every year. That\'s an order.', 'grin'),
+      N('The train pulls in. She waves until she\'s a dot. Zo just lifts one hand, the way he does.'),
+      { show: null },
+      N('It wasn\'t your sunrise this time. But you were there for it. That counts for something.'),
+      N('RIVAL ENDING — SOMEONE ELSE\'S SUNRISE.'),
+    ],
+  },
+  mutual: {
+    title: 'Two Paths, One Sunrise', subtitle: 'Mutual Understanding Ending', bg: 'riverside', face: 'neutral', sprite: 'stand_smile', music: 'bittersweet',
+    lines: [
+      { bg: 'riverside' },
+      N('March 31st. The riverbank, where the year began. Three people sit on the grass instead of one.'),
+      { show: 'stand_smile' },
+      H('Look at you two. Sitting next to each other on purpose. A year ago you couldn\'t say ten words to each other!', 'grin'),
+      Z('...We still don\'t. We just understand the silence now.', 'content'),
+      { if: { flag: 'zo_rejected' }, then: [
+        H('I\'m going to Tokyo with no boyfriend and two best friends. Honestly? Best possible outcome.', 'smile'),
+      ], else: [
+        H('I don\'t know what happens next. With anyone. And for the first time, that\'s okay.', 'calm'),
+      ] },
+      H('Promise me you\'ll look after each other when I\'m gone. Weekly reports. With photos.', 'wink'),
+      Z('...Fine. But he\'s writing them.', 'smile'),
+      N('Click. Three faces squinting into the sun. The best photo of the year, and nobody planned it.'),
+      { show: null },
+      N('MUTUAL UNDERSTANDING ENDING.'),
+    ],
+  },
   marriage: {
     title: 'One Year, One Heart', subtitle: 'Marriage Ending', bg: 'shrine_dawn', face: 'love', sprite: 'cheer', cg: 'kiss', music: 'wedding',
     lines: [

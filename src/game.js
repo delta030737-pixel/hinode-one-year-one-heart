@@ -18,6 +18,11 @@ import { EVENTS, ENCOUNTERS } from './content/events.js';
 import { ENDINGS, determineEnding, endingFor, topStat, MARRIAGE_VARIANTS } from './content/endings.js';
 import { dailyOpportunities, OPPORTUNITIES } from './roguelite.js';
 import { writeDiary } from './diary.js';
+import { ZO_EVENTS, ZO_TALKS, HZ_TALKS } from './content/zo_events.js';
+import { ensureZo, zoLocation, zoAt, zoSlotTick, zoDayEnd, changeZo, zoMemory, ZO_MOODS, zoImpression, zoStatus, rivalryLabel } from './zo.js';
+
+const ALL_EVENTS = [...EVENTS, ...ZO_EVENTS];
+const ALL_TALKS = [...TALKS, ...HZ_TALKS];
 
 const SHORT_SLOT = ['Morning', 'Afternoon', 'After School'];
 const SCHOOL_LOCS = new Set(['classroom', 'library', 'rooftop', 'schoolyard', 'clubroom', 'entrance', 'cafeteria', 'music', 'gym', 'infirmary']);
@@ -29,6 +34,7 @@ const N2 = (text) => ({ n: text });
 export class Game {
   constructor(run) {
     this.run = run;
+    ensureZo(run);                      // older saves get Zo's data on first load
     if (run.todayOpps === undefined) this.startDayInit();
   }
   get day() { return this.run.day; }
@@ -152,7 +158,7 @@ export class Game {
   eventDay(ev) { return typeof ev.day === 'function' ? ev.day(this.run) : ev.day; }
   findEvent(phase, ctx) {
     const run = this.run;
-    const list = EVENTS.filter((e) => e.phase === phase).sort((a, b) => (b.prio || 0) - (a.prio || 0));
+    const list = ALL_EVENTS.filter((e) => e.phase === phase).sort((a, b) => (b.prio || 0) - (a.prio || 0));
     for (const ev of list) {
       if (ev.once !== false && run.events[ev.id]) continue;
       if (ev.day !== undefined) {
@@ -212,7 +218,7 @@ export class Game {
     return Object.entries(LOCATIONS).map(([id, L]) => {
       const st = this.locationOpen(id);
       return { id, ...L, ...st, here: run.location === id, hinodeHint: (hint && hint.loc === id) ? (hint.sure ? 'sure' : 'maybe') : (run.oppHintLoc && run.oppHintLoc.loc === id && run.oppHintLoc.slot === run.slot ? 'hint' : null),
-        opp: this.opportunities().some((o) => o.loc === id && o.id !== 'hint'), truancy: this.schoolDay() && run.slot < 2 && !SCHOOL_LOCS.has(id) && id !== 'home' };
+        zo: ensureZo(run).met && zoLocation(run) === id, opp: this.opportunities().some((o) => o.loc === id && o.id !== 'hint'), truancy: this.schoolDay() && run.slot < 2 && !SCHOOL_LOCS.has(id) && id !== 'home' };
     }).filter((l) => !l.hidden);
   }
   travel(id) {
@@ -220,7 +226,7 @@ export class Game {
     const st = this.locationOpen(id); if (!st.open) return { ok: false, reason: st.reason };
     run.location = id;
     // a promised lunch meeting is kept by showing up
-    const lunch = run.promises.find((p) => p.state === 'open' && p.id.startsWith('lunch_') && p.day === run.day && p.slot === run.slot && p.loc === id);
+    const lunch = run.promises.find((p) => p.state === 'open' && p.loc && p.day === run.day && p.slot === run.slot && p.loc === id);
     if (lunch) { applyFx(run, { keep: lunch.id, ap: 6 }); run.dayLog.push({ k: 'met', mood: run.hin.mood }); }
     // arrival events
     const ev = this.findEvent('arrive', { loc: id });
@@ -266,6 +272,7 @@ export class Game {
       out.push({ id: 'h_gift', name: 'Give a Gift', desc: gifts.length ? `${gifts.length} giftable item(s)` : 'You have nothing to give.', kind: 'hinode', noSlot: true, enabled: gifts.length > 0 && run.hin.giftsToday < BAL.giftDailyLimit, reason: !gifts.length ? 'No gifts' : run.hin.giftsToday >= BAL.giftDailyLimit ? 'Already gave a gift today' : '' });
       if (run.hin.stage >= 3) out.push({ id: 'h_date', name: 'Ask Her on a Date', desc: 'Plan something special together.', kind: 'hinode', energy: 12, enabled: run.energy >= 12 && run.money >= 800, reason: run.energy < 12 ? 'Too tired' : run.money < 800 ? 'Need at least ¥800' : '' });
     }
+    if (locId === run.location && zoAt(run, locId)) out.push(...this.zoActions(locId));
     for (const a of ACTIVITIES) {
       if (a.loc !== locId) continue;
       const st = this.activityAvailable(a);
@@ -327,6 +334,7 @@ export class Game {
     if (id === 'h_talk') return this.doHangout();
     if (id === 'h_gift') return this.doGift(opts.item);
     if (id === 'h_date') return this.doDate();
+    if (id.startsWith('z_')) return this.doZo(id);
     const a = ACT_BY_ID[id];
     if (!a || a.loc !== run.location) return { ok: false, reason: 'Not here' };
     const st = this.activityAvailable(a); if (!st.ok) return { ok: false, reason: st.reason };
@@ -452,7 +460,9 @@ export class Game {
 
   hangoutBase() {
     const run = this.run;
+    run.hin.prevGap = run.day - (run.hin.lastMetDay ?? -99);
     run.hin.met++; run.hin.metToday++; run.hin.lastMetDay = run.day;
+    for (const p of run.promises) if (p.state === 'open' && p.loc === run.location && p.day === run.day && p.slot === run.slot) applyFx(run, { keep: p.id, ap: 4 });
     run.knownSchedule[scheduleKey(run.day, run.slot)] = run.location;
     run.energy -= 6;
     const mult = Math.pow(BAL.dailyTalkDiminish, run.hin.metToday - 1);
@@ -474,6 +484,87 @@ export class Game {
     const lines = [{ show: this.spriteForMood() }, H(op, null), ...talk.lines, { show: null }];
     return { ok: true, consumed: true, scene: { script: { id: 'talk_' + talk.id, lines }, meta: { type: 'talk', id: talk.id, consume: true } } };
   }
+
+  // ---------------------------------------------------------------- Zo interactions
+  zoActions(locId) {
+    const run = this.run, z = ensureZo(run); const out = []; const en = run.energy;
+    const study = ['library', 'classroom', 'bookstore', 'cafe'].includes(locId);
+    const CH = { library: ['Quiz Duel', 'int'], schoolyard: ['Race to the Fence', 'fit'], music: ['Piano Duel', 'cre'], arcade: ['Rhythm Game Rematch', 'cre'], gym: ['Free Throws', 'fit'], rooftop: ['Shogi on the Bench', 'int'] };
+    out.push({ id: 'z_talk', name: 'Talk with Zo', desc: `Get to know him. (${rivalryLabel(run)})`, kind: 'zo', energy: 4, enabled: en >= 4, reason: en < 4 ? 'Too tired' : '' });
+    out.push({ id: 'z_hinode', name: 'Ask Zo about Hinode', desc: 'He notices things. Whether he shares them is another matter.', kind: 'zo', noSlot: true, enabled: run.cooldowns.z_hinode !== run.day, reason: run.cooldowns.z_hinode === run.day ? 'Already asked today' : '' });
+    out.push({ id: 'z_time', name: study ? 'Study with Zo' : 'Spend Time with Zo', desc: study ? 'Quiet company. INT+ · Zo+' : 'Walk, talk, or just sit. CRE+ · Zo+', kind: 'zo', energy: 8, enabled: en >= 8, reason: en < 8 ? 'Too tired' : '' });
+    if (CH[locId]) out.push({ id: 'z_challenge', name: `Challenge Zo: ${CH[locId][0]}`, desc: `${CH[locId][1].toUpperCase()} vs Zo. A little rivalry never hurt. Probably.`, kind: 'zo', energy: 8, enabled: en >= 8 && run.cooldowns.z_challenge !== run.day, reason: run.cooldowns.z_challenge === run.day ? 'Once a day' : en < 8 ? 'Too tired' : '', challenge: CH[locId] });
+    out.push({ id: 'z_observe', name: 'Observe Zo', desc: 'Watch quietly for a moment. Free.', kind: 'zo', noSlot: true, enabled: z.lastObserve !== run.day * 3 + run.slot, reason: 'Already watched' });
+    return out;
+  }
+  doZo(id) {
+    const run = this.run, z = ensureZo(run);
+    if (!zoAt(run, run.location)) return { ok: false, reason: 'Zo isn\'t here' };
+    const act = this.zoActions(run.location).find((a) => a.id === id);
+    if (!act) return { ok: false, reason: 'Not here' };
+    if (!act.enabled) return { ok: false, reason: act.reason };
+    const Z = (t, f, e) => ({ z: t, f, e });
+    const mood = ZO_MOODS[z.mood] || ZO_MOODS.calm;
+    if (act.energy) run.energy -= act.energy;
+    if (id === 'z_observe') {
+      z.lastObserve = run.day * 3 + run.slot;
+      const lines = [`Zo seems: ${mood.name.toLowerCase()}.`];
+      const imp = zoImpression(run); if (imp && this.hinodeHere()) lines.push(imp);
+      else if (z.tension >= 35) lines.push('When he notices you, his shoulders go a little stiff.');
+      else if (z.pz >= 25) lines.push('He notices you and lifts a hand. Barely. For Zo, that\'s a wave.');
+      else lines.push(streamFor(run.seed, 'zobs', run.day, run.slot).pick(['He reads with one finger marking his place, like he expects to be interrupted.', 'He keeps glancing at the door, then pretending he wasn\'t.', 'The curl on top of his head moves when he frowns. It\'s frowning now.']));
+      return { ok: true, consumed: false, summary: { title: 'Observe Zo', lines, deltas: [] } };
+    }
+    if (id === 'z_hinode') {
+      run.cooldowns.z_hinode = run.day;
+      let lines;
+      const unknown = ['food', 'flower', 'hobby', 'stars', 'drink', 'movies'].filter((k) => !run.knownPrefs[k]);
+      if (z.tension >= 35 && z.pz < 10) lines = [Z('...Ask her yourself.', 'irritated'), { fx: { zo: { pz: -1 } } }];
+      else if (unknown.length && z.pz >= 5) {
+        const k = streamFor(run.seed, 'zpref', run.day).pick(unknown);
+        lines = [Z('...She\'d kill me for telling you. But fine.', 'awkward'), Z({ food: 'Strawberry daifuku. From her own shop. She pretends she\'s sick of them.', flower: 'Cosmos. She photographs them every autumn by the river.', hobby: 'Film. Not digital. She says digital has no soul.', stars: 'She goes stargazing when she can\'t sleep. Don\'t tell her I know.', drink: 'Ramune. She keeps the marbles in a jar.', movies: 'Terrible horror films. The worse, the better.' }[k], 'calm'), { fx: { pref: k, zo: { pz: 1 } } }];
+      } else {
+        const next = run.slot < 2 ? hinodeLocation(run, run.day, run.slot + 1) : null;
+        const where = next && LOCATIONS[next] ? `She said she\'d be at ${LOCATIONS[next].name} later.` : 'She didn\'t say where she\'d be later.';
+        lines = [Z({ happy: '...She\'s in a good mood today. Humming.', sad: '...She\'s been quiet. Something\'s on her mind.', tired: '...She stayed up developing film again.', annoyed: '...I\'d tread carefully today.', jealous: '...She asked me if you\'d been talking to other girls. I said I don\'t monitor you.' }[run.hin.mood] || '...She seems like herself today.', 'neutral'), Z(where, 'calm'), { fx: { zo: { pz: 1 } } }];
+      }
+      return { ok: true, consumed: false, scene: { script: { id: 'z_hinode', lines }, meta: { type: 'zo', consume: false } } };
+    }
+    z.playerTalks++; z.lastTalk = run.day;
+    run.dayLog.push({ k: 'zo_talk', label: rivalryLabel(run) });
+    if (id === 'z_time') {
+      const study = act.name.startsWith('Study');
+      const d = gainStat(run, study ? 'int' : 'cre', 2.5);
+      const lines = [study ? Z('...You\'re underlining the wrong part. Here.', 'calm') : Z('...This is nice. Don\'t tell anyone I said that.', 'content'),
+        { fx: { zo: { pz: 2 } } }, N(study ? 'An hour passes in comfortable silence and the scratch of pencils.' : 'You walk without needing to fill the silence. It\'s easier than you expected.')];
+      if (z.playerTalks >= 4 && !z.memories.some((m) => m.id === 'with_player')) lines.push({ fx: { zmem: { id: 'with_player', who: 'zo', title: 'Not so bad', text: 'Zo spent an afternoon with the junior and admitted, privately, that it wasn\'t terrible.' } } });
+      return { ok: true, consumed: true, summary: { title: act.name, lines: [], deltas: [{ k: study ? 'int' : 'cre', v: d }, { k: 'energy', v: -act.energy }] }, scene: { script: { id: 'z_time', lines }, meta: { type: 'zo', consume: true } } };
+    }
+    if (id === 'z_challenge') {
+      run.cooldowns.z_challenge = run.day;
+      const [title, k] = act.challenge;
+      const zoStat = { int: 74, fit: 46, cre: 62 }[k] + z.conf / 10;
+      const r = streamFor(run.seed, 'zch', run.day, run.slot);
+      const win = effStat(run, k) + r.int(-15, 15) >= zoStat;
+      gainStat(run, k, 1.5); gainStat(run, 'con', win ? 2 : 1);
+      const lines = win ? [N(`${title}: you win — barely.`), Z('...Again. Tomorrow. I demand a rematch.', 'irritated'), { fx: { zo: { conf: -3, tension: 2, pz: 2 } } }]
+        : [N(`${title}: Zo wins. He doesn\'t gloat. He just adjusts his sleeve, very slowly.`), Z('...Good game. You\'re better than last time.', 'smile'), { fx: { zo: { conf: 3, pz: 2 } } }];
+      if (this.hinodeHere()) lines.push(H(win ? 'WHOA! {JR} beat Zo! Somebody take a photo! ...Oh wait, that\'s me.' : 'Ehehe! Zo wins again! Sorry, {jr}, he\'s a monster.', win ? 'excited' : 'grin'), { fx: { ap: 2 } });
+      run.dayLog.push({ k: 'zo_challenge', win });
+      return { ok: true, consumed: true, scene: { script: { id: 'z_challenge', lines }, meta: { type: 'zo', consume: true } } };
+    }
+    // z_talk
+    const pool = ZO_TALKS.filter((t) => { const seen = z.talkSeen?.[t.id]; if (t.once && seen) return false; if (t.cd && seen && run.day - (seen - 1) < t.cd) return false; return check(run, t.when, { loc: run.location }); });
+    const talk = pool.find((t) => t.id === 'zt_intro') || (pool.length ? streamFor(run.seed, 'zt', run.day, run.slot).pick(pool) : null);
+    const OP = { 'Acquaintances': ['...Oh. Hi.', 'neutral'], 'Mutual Respect': ['...Hey. Sit, if you want.', 'calm'], 'Genuine Friends': ['...You again. Good.', 'smile'], 'Competitive Rivals': ['...What.', 'stern'], 'Awkward Rivals': ['...Hi. ...This is awkward.', 'awkward'], 'Friendly Rivals': ['...Rival. Hello.', 'smile'] }[rivalryLabel(run)] || ['...Hi.', 'neutral'];
+    const lines = [Z(OP[0], OP[1])];
+    if (talk) { z.talkSeen = z.talkSeen || {}; z.talkSeen[talk.id] = run.day + 1; lines.push(...talk.lines); }
+    else lines.push(Z(streamFor(run.seed, 'zsmall', run.day).pick(['...The bookshop cat bit me again. We have an understanding.', '...Did you know the library has a first edition of Kokoro? Nobody reads it. Criminal.', '...It\'s going to rain later. I can tell. My hair knows.']), mood.face), { fx: { zo: { pz: 1 } } });
+    return { ok: true, consumed: true, scene: { script: { id: 'z_talk_' + (talk?.id || 'small'), lines }, meta: { type: 'zo', consume: true } } };
+  }
+  // ---- Zo on screen
+  zoHere() { return zoAt(this.run, this.run.location); }
+  zoSprite() { const z = ensureZo(this.run); return (ZO_MOODS[z.mood] || ZO_MOODS.calm).sprite; }
 
   // What Hinode is wearing: festivals → yukata, New Year (Jan 1–3) → kimono, Dec–early Mar → winter coat.
   outfit(day = this.run.day, slot = this.run.slot) {
@@ -513,7 +604,7 @@ export class Game {
   pickTalk() {
     const run = this.run; const ctx = { loc: run.location };
     const pool = [];
-    for (const t of TALKS) {
+    for (const t of ALL_TALKS) {
       const seen = run.hin.talkSeen[t.id];
       if (t.once && seen) continue;
       if (t.cd && seen && run.day - (seen - 1) < t.cd) continue;
@@ -672,6 +763,7 @@ export class Game {
   // Returns {dayEnded, diary, scene (day_end event)}
   completeSlot() {
     const run = this.run;
+    zoSlotTick(run);
     checkPromises(run);
     clampResources(run);
     if (run.pendingEnding) return { ending: true };
@@ -683,6 +775,7 @@ export class Game {
     // day_end events (postcards, messages)
     const ev = this.findEvent('day_end', {});
     this.scheduleMilestone();                       // requirements met today → the scene happens tomorrow
+    zoDayEnd(run);
     const diary = writeDiary(run, run.day, this.weather());
     run.diary.push(diary);
     overnight(run, run.day);

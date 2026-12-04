@@ -1,11 +1,14 @@
 // Visual-novel presenter: typewriter, click/keys to advance, choices, log, skip, fast-forward, auto-play.
 import { MOODS } from './config.js';
+import { zoFaceUrl, zoFace } from './zo.js';
+import { ZO_EVENT_TITLES } from './content/zo_events.js';
 import { runMinigame } from './minigames.js';
 
 const BASE = 'assets/characters/hinode/';
 // Definitive character sheet (sheet 3): 9 head expressions. Every older expression key maps onto them.
 export const FACE_FILES = ['v3_neutral', 'v3_wink', 'v3_smile', 'v3_open', 'v3_angry', 'v3_calm', 'v3_sleepy', 'v3_gloom', 'v3_heart'];
 const FACE_ALIAS = {
+  awkward: 'v3_calm', nervous: 'v3_calm', worried: 'v3_sleepy', thinking: 'v3_open', shocked: 'v3_open', hurt: 'v3_sleepy', conflicted: 'v3_gloom',
   neutral: 'v3_neutral', smile: 'v3_smile', playful: 'v3_smile', teasing: 'v3_smile', grin: 'v3_smile', tease: 'v3_smile',
   wink_heart: 'v3_wink', happy: 'v3_wink', excited: 'v3_wink', wink: 'v3_wink',
   surprised: 'v3_open', curious: 'v3_open', open: 'v3_open',
@@ -29,8 +32,12 @@ const FEEL = {
   tired: ['tired', 'sleepy', 'doze'],
   love: ['love', 'heart', 'romantic', 'v3_heart'],
 };
+// extra Hinode faces used in the rival scenes, and Zo's own faces
+Object.assign(FEEL, {});
+const FEEL_EXTRA = { awkward: 'shy', nervous: 'shy', worried: 'sad', thinking: 'curious', shocked: 'surprised', hurt: 'sad', conflicted: 'shy', tease: 'playful' };
+const ZO_FEEL = { neutral: 'calm', serious: 'calm', surprised: 'surprised', worried: 'sad', shocked: 'surprised', smile: 'happy', irritated: 'angry', calm: 'calm', flustered: 'shy', annoyed: 'angry', stern: 'calm', nervous: 'shy', gentle: 'love', awkward: 'shy', glance: 'shy', sulk: 'jealous', lookaway: 'shy', turn: 'calm', thinking: 'curious', hurt: 'sad', content: 'happy' };
 const FEEL_OF = {}; for (const [k, list] of Object.entries(FEEL)) for (const f of list) FEEL_OF[f] = k;
-export function feelingOf(face, mood) { return FEEL_OF[face] || FEEL_OF[mood] || FEEL_OF[faceKey(face, mood)] || 'calm'; }
+export function feelingOf(face, mood) { return FEEL_OF[face] || FEEL_EXTRA[face] || FEEL_OF[mood] || FEEL_OF[faceKey(face, mood)] || 'calm'; }
 // typing speed multiplier and pauses per feeling
 const FEEL_SPEED = { excited: 1.6, angry: 1.4, surprised: 1.5, playful: 1.2, happy: 1.1, curious: 1, calm: 1, love: 0.8, shy: 0.75, jealous: 0.85, sad: 0.6, tired: 0.5 };
 
@@ -90,6 +97,9 @@ export class VN {
     this.el.hidden = false; ui.setVNMode(true);
     this.resetModes();
     let effIdx = 0;
+    this.zoIn = false; ui.hideZoBust();
+    const rival = ZO_EVENT_TITLES[desc.meta?.id || desc.script?.id];
+    if (rival) ui.rivalBanner(rival);
     if (desc.meta?.bg) await ui.changeBg(desc.meta.bg);
     if (desc.meta?.music) ui.audio.music(desc.meta.music);
     let guard = 0;
@@ -121,6 +131,7 @@ export class VN {
       }
     }
     effIdx = this.flushEffects(scene, effIdx);
+    this.zoIn = false;
     this.el.hidden = true; ui.setVNMode(false); ui.showCG(null);
     this.choicesEl.innerHTML = '';
     return game.sceneDone(desc.meta);
@@ -134,28 +145,31 @@ export class VN {
 
   say(st, run) {
     const ui = this.ui;
-    const isH = st.speaker === 'hinode';
-    const name = isH ? 'Hinode' : st.speaker === 'player' ? run.playerName : st.speaker || '';
+    const isH = st.speaker === 'hinode'; const isZ = st.speaker === 'zo';
+    const name = isH ? 'Hinode' : isZ ? 'Zo' : st.speaker === 'player' ? run.playerName : st.speaker || '';
     this.nameEl.textContent = name;
-    this.nameEl.classList.toggle('hinode', isH);
-    this.box.classList.toggle('has-portrait', isH);
+    this.nameEl.classList.toggle('hinode', isH); this.nameEl.classList.toggle('zo', isZ);
+    this.box.classList.toggle('has-portrait', isH || isZ); this.box.classList.toggle('zo-speaking', isZ);
+    if (isZ) { this.zoIn = true; ui.showZoBust(zoFace(st.face)); }
+    if (this.zoIn) document.getElementById('stage').dataset.speaker = isH ? 'hinode' : isZ ? 'zo' : 'none';
     // dialogue box style: night (evening/night scenes), romantic (tender lines from Hinode), normal
     const k = isH ? faceKey(st.face, run.hin.mood) : null;
     const night = run.slot === 2 || ['festival', 'observatory', 'station_night'].includes(ui.currentBg);
     const romantic = isH && (k === 'v3_heart' || (run.hin.mood === 'romantic' && run.hin.stage >= 2));
     this.box.dataset.skin = romantic ? 'romantic' : night ? 'night' : 'normal';
     this.textEl.classList.toggle('narr', !st.speaker);
-    if (isH) {
+    if (isZ) { this.portrait.src = zoFaceUrl(st.face); ui.setEmote(null); }
+    else if (isH) {
       this.portrait.src = faceUrl(st.face, run.hin.mood);
       ui.showBust(faceKey(st.face, run.hin.mood));
       ui.setEmote(st.emote && EMOTE_OK.has(st.emote) ? st.emote : null);
-    } else { ui.setEmote(null); }
+    } else if (!isZ) { ui.setEmote(null); }
     run.history.push({ speaker: name || '—', text: st.text, day: run.day });
     if (run.history.length > 300) run.history.splice(0, run.history.length - 300);
     return new Promise((resolve) => {
       const text = st.text; let i = 0; this.typingDone = false; this.finishTyping = false; this.nextEl.hidden = true;
       const speed = ui.meta.settings.textSpeed || 35;
-      const feel = isH ? feelingOf(st.face, run.hin.mood) : st.speaker ? 'calm' : 'narr';
+      const feel = isH ? feelingOf(st.face, run.hin.mood) : isZ ? (ZO_FEEL[zoFace(st.face)] || 'calm') : st.speaker ? 'calm' : 'narr';
       const mult = FEEL_SPEED[feel] || 1;
       const el = this.textEl; el.textContent = ''; el.dataset.feel = feel;
       const chars = [...text];
@@ -171,7 +185,7 @@ export class VN {
       const tick = () => {
         if (this.mode.skip || this.finishTyping) addTo(chars.length);
         else addTo(i + (this.mode.fast ? 6 : Math.max(1, Math.round(speed * mult / 30))));
-        if (isH && i % 3 === 0) ui.audio.sfx('text');
+        if ((isH || isZ) && i % 3 === 0) ui.audio.sfx(isZ ? 'textlow' : 'text');
         if (i < chars.length) {
           // shy / sad / tired voices hesitate at punctuation; angry and excited ones rush through
           const last = chars[i - 1]; const pause = /[.…,!?—]/.test(last) && ['shy', 'sad', 'tired', 'love', 'jealous'].includes(feel) ? 160 : 0;

@@ -80,6 +80,19 @@ export function writeDiary(run, day, weather) {
     if (run.hin.stage >= 2) lines.push(pick(r, [`Didn't see ${name} today. I missed her more than I expected.`, `I wonder what ${name} did today.`]));
     else if (run.hin.met > 0) lines.push(pick(r, [`No sign of ${name} today.`, `I wonder where ${name} spends her days...`]));
   }
+  // Zo, the rival: what you saw, what you heard, how you feel about it
+  if (log.some((e) => e.k === 'zo_met')) lines.push('Met a third-year called Zo today. Quiet. Watches everything. Hinode seems to know him well.');
+  const zoSeen = log.filter((e) => e.k === 'zo_seen');
+  if (zoSeen.length && run.zo) {
+    const st = run.flags.hin_with_zo ? 'together' : run.zo.hz >= 60 ? 'drawn' : run.zo.hz >= 40 ? 'close' : 'friends';
+    lines.push({ friends: pick(r, ['Zo was with Hinode again. They talk like old friends.', 'Saw Hinode and Zo together. She teases him the way she teases me. Almost.']),
+      close: pick(r, ['Hinode and Zo were laughing at something only they understood. I didn\'t like how that felt.', 'Zo was with her again. She seems so comfortable around him.']),
+      drawn: pick(r, ['The way Hinode looks at Zo lately... I wonder what she actually feels.', 'I don\'t want to lose the moments I have with her. Seeing her with Zo today made that very clear.']),
+      together: 'Hinode and Zo, walking home together. I\'m happy for her. Mostly. I\'m working on the rest.' }[st]);
+  }
+  const zt = log.find((e) => e.k === 'zo_talk');
+  if (zt && !zoSeen.length) lines.push({ 'Genuine Friends': 'Hung out with Zo. Weird to think we\'re friends now.', 'Mutual Respect': 'Talked with Zo. He\'s easier to like than I wanted.', 'Competitive Rivals': 'Ran into Zo. It was tense.', 'Awkward Rivals': 'Talked with Zo. Awkward, but okay.', 'Friendly Rivals': 'Zo and I traded jabs today. Friendly ones. Mostly.' }[zt.label] || 'Talked with Zo for a bit. Maybe I should get to know him better.');
+  for (const n of log.filter((e) => e.k === 'zo_news')) lines.push(n.text);
   const stat = log.find((e) => e.k === 'stat_milestone');
   if (stat) lines.push(`I feel like I've really improved my ${stat.name.toLowerCase()} lately.`);
   const text = lines.filter(Boolean).join(' ');

@@ -161,3 +161,17 @@ File names are kept exactly as delivered (`park t1 spring sunny.webp`), and the 
 To add a variant, drop a PNG named in the same pattern into the folder and re-run the import script.
 Places without their own painting borrow the closest one: `cafe` → wagashi shop, `arcade` → shotengai, `observatory` → rooftop at night. The old procedural art is only drawn if a picture file is missing; while a picture loads, the previous picture stays on screen. All paintings are preloaded after the title screen appears.
 The V2A/V2B comparison images were left out to keep one consistent painting style.
+
+
+## Zo (`assets/characters/zo/`)
+
+Cut from Zo's sheet (1536×1024, black background) by `tools/extract_zo.py`. The background is removed by
+flood-filling only near-pure black connected to the edges, so his dark-navy hair is untouched; pixels stay 1:1.
+
+| Folder | Contents |
+|---|---|
+| `busts/` | 21 expressions, 216×228, bottom-aligned (neutral, serious, surprised, worried, shocked, smile, irritated, calm, flustered, annoyed, stern, nervous, gentle, awkward, glance, sulk, lookaway, turn, thinking, hurt, content) |
+| `faces/` | the same 21 as 180×194 dialogue portraits |
+| `chibi/` | 13 small poses (idle, pocket, cross, think, shy, ponder, glance, step, sulk, hum, dizzy…) |
+| `body/` | full body: front, front2, side, back, gloom, walk1–6 |
+| `icons/` | 6 emote tiles (neutral, angry, flustered, exclaim, question, love) |

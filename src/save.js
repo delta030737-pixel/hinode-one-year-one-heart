@@ -18,6 +18,10 @@ export function validateRun(d) {
   for (const k of ['memories', 'promises', 'diary', 'history']) if (!Array.isArray(d[k])) errs.push(k);
   for (const k of ['flags', 'inventory', 'knownPrefs', 'events', 'world']) if (!d[k] || typeof d[k] !== 'object') errs.push(k);
   if (d.world && (!Array.isArray(d.world.traits) || !d.world.sched)) errs.push('world');
+  if (d.zo !== undefined) {   // Zo (v4+). Missing is fine: it is created on load.
+    const z = d.zo;
+    if (!z || typeof z !== 'object' || ['hz', 'zh', 'ztrust', 'pz', 'tension', 'conf', 'compat'].some((k) => typeof z[k] !== 'number' || !Number.isFinite(z[k]) || z[k] < -100 || z[k] > 100) || !Array.isArray(z.memories) || typeof z.sched !== 'object') errs.push('zo');
+  }
   return { ok: errs.length === 0, errs };
 }
 
@@ -26,6 +30,7 @@ function migrate(env) {
   let d = env.data;
   if (env.v < 2) { d.cooldowns = d.cooldowns || {}; d.buffs = d.buffs || {}; }
   if (env.v < 3) { d.hinOverride = d.hinOverride || {}; d.weatherOverride = d.weatherOverride || {}; d.knownSchedule = d.knownSchedule || {}; d.meta = d.meta || {}; }
+  if (env.v < 4 && env.kind !== 'meta') { /* v4 adds Zo: run.zo is created by ensureZo() when the game loads; nothing else changes */ d.flags = d.flags || {}; }
   env.v = SAVE_VERSION; return env;
 }
 

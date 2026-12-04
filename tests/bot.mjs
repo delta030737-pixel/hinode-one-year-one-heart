@@ -36,11 +36,13 @@ export function playScene(game, desc, policy, rng, log) {
 }
 
 // Policy: thoughtful (seeks Hinode, reads mood, buys ring), neglect (never sees her), random
-export function playYear({ seed = 'TEST-1', policy = 'thoughtful', background, meta = null, maxDays = 400, verbose = false } = {}) {
+export function playYear({ seed = 'TEST-1', policy = 'thoughtful', background, meta = null, maxDays = 400, verbose = false, setup = null, zoFriend = false } = {}) {
   const run = createRun({ seed, background: background || 'social', meta });
   const game = new Game(run);
+  if (setup) setup(run, game);
   const rng = new RNG('bot|' + seed + policy);
   const P = { thoughtful: { choice: 'best', mgScore: 80, mgWin: 0.6 }, decent: { choice: 'mixed', skill: 0.65, mgScore: 65, mgWin: 0.45, seek: 0.6 }, neglect: { choice: 'random', mgScore: 50 }, random: { choice: 'random', mgScore: 60 }, cold: { choice: 'worst', mgScore: 40 } }[policy];
+  if (zoFriend) P.zoFriend = true;
   const stats = { scenes: 0, talks: 0, days: 0, errors: [] };
   let ending = null;
   let safety = 0;
@@ -83,6 +85,8 @@ function decide(game, policy, P, rng, stats) {
   if (open && policy !== 'neglect') { const t = tryTravel(game, open.loc, P, rng); if (t === 'consumed') return true; }
   if (run.day === run.world.festivalDay && run.slot === 2 && policy !== 'neglect' && policy !== 'random') { const t = tryTravel(game, 'festival', P, rng); if (t === 'consumed') return true; }
 
+  // a player who makes a point of getting to know Zo
+  if (P.zoFriend && game.zoHere() && run.energy > 25 && rng.chance(0.7)) { const r = doAct(rng.chance(0.5) ? 'z_time' : 'z_talk'); if (r.ok && r.consumed) return true; }
   if (policy === 'thoughtful' || policy === 'decent') {
     const h = game.hinodeAt();
     const school = game.schoolDay() && run.slot < 2;

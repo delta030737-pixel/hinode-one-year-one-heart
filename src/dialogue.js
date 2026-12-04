@@ -9,6 +9,7 @@ import { gainStat } from './stats.js';
 import { effStat } from './state.js';
 import { PREFS, MOODS } from './config.js';
 import { ITEMS } from './data/items.js';
+import { zoCheck, changeZo, zoMemory, ensureZo } from './zo.js';
 
 // ---------- Conditions ----------
 export function check(run, c, ctx = {}) {
@@ -53,6 +54,7 @@ export function check(run, c, ctx = {}) {
   if (c.tone && !((h.toneLog[c.tone.t]?.good || 0) >= c.tone.n)) return false;
   if (c.money != null && run.money < c.money) return false;
   if (c.rnd != null && !streamFor(run.seed, 'cond', run.day, run.slot, ctx.salt || '').chance(c.rnd)) return false;
+  if (c.zo && !zoCheck(run, c.zo, ctx)) return false;
   if (c.fn && !c.fn(run, ctx)) return false;
   return true;
 }
@@ -88,6 +90,12 @@ export function applyFx(run, fx, out = []) {
   if (fx.weather) run.weatherOverride[fx.weather.day] = fx.weather.w;
   if (fx.ending) run.pendingEnding = fx.ending;
   if (fx.refund) run._refund = true;
+  if (fx.zo) {
+    const z = ensureZo(run);
+    if (fx.zo.met && !z.met) { z.met = true; z.metDay = run.day; run.flags.zo_met = run.day + 1; run.dayLog.push({ k: 'zo_met' }); }
+    changeZo(run, fx.zo, out);
+  }
+  if (fx.zmem) for (const m of [].concat(fx.zmem)) zoMemory(run, m, out);
   if (fx.call && typeof fx.call === 'function') fx.call(run, out);
   return out;
 }
@@ -147,7 +155,7 @@ export class Scene {
     if (n.byStage) { let b = null; for (let s = run.hin.stage; s >= 1 && !b; s--) b = n.byStage[s]; this.push(b || n.byStage.default); return null; }
     if (n.byQuality) { this.push(n.byQuality[this.lastQuality] || n.byQuality.default); return null; }
     if (n.call && typeof n.call === 'string') { const f = HOOKS[n.call]; if (f) this.push(f(this) || []); return null; }
-    if (n.fx) { applyFx(run, n.fx, this.effects); if (n.h === undefined && n.n === undefined && n.p === undefined) return null; }
+    if (n.fx) { applyFx(run, n.fx, this.effects); if (n.h === undefined && n.n === undefined && n.p === undefined && n.z === undefined) return null; }
     if (n.mood) setMood(run, n.mood, run.day, 'scene', n.lock || 0);
     if (n.bg) return { type: 'bg', bg: n.bg, then: n.h !== undefined || n.n !== undefined };
     if (n.show !== undefined) return { type: 'show', sprite: n.show, pos: n.pos };
@@ -172,6 +180,7 @@ export class Scene {
       return this.pendingChoice;
     }
     if (n.h !== undefined) return { type: 'line', speaker: 'hinode', text: fmt(run, n.h), face: n.f, emote: n.e, sprite: n.sp };
+    if (n.z !== undefined) return { type: 'line', speaker: 'zo', text: fmt(run, n.z), face: n.f, emote: n.e };
     if (n.p !== undefined) return { type: 'line', speaker: 'player', text: fmt(run, n.p) };
     if (n.s !== undefined) return { type: 'line', speaker: n.s, text: fmt(run, n.t), face: n.f };
     if (n.n !== undefined) return { type: 'line', speaker: null, text: fmt(run, n.n) };
