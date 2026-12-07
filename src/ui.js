@@ -17,11 +17,14 @@ import { ENDINGS, MARRIAGE_VARIANTS, endingFor } from './content/endings.js';
 import { ensureZo, zoSpriteUrl, zoBustUrl, zoFaceUrl, ZO_MOODS, zoStatus, rivalryLabel, zoImpression, zoLocation, ZO_STATUS } from './zo.js';
 import { ZO_EVENT_TITLES } from './content/zo_events.js';
 import * as Save from './save.js';
+import { monologue } from './monologue.js';
+import { ACT_BY_ID } from './data/activities.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const INDOOR = new Set(['home', 'classroom', 'library', 'clubroom', 'cafe', 'konbini', 'bookstore', 'arcade', 'wagashi', 'shotengai', 'entrance', 'cafeteria', 'music', 'gym', 'infirmary']);
 const SCHOOL = new Set(['classroom', 'library', 'rooftop', 'schoolyard', 'clubroom', 'entrance', 'cafeteria', 'music', 'gym', 'infirmary']);
+const DOW_FULL_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DELTA_LABEL = { zo: 'Zo', int: 'INT', cha: 'CHA', fit: 'FIT', cre: 'CRE', con: 'CON', money: '¥', energy: 'Energy', mood: 'Mood', rep: 'Rep', ap: '♥ Affection', trust: 'Trust' };
 
 export class UI {
@@ -48,6 +51,7 @@ export class UI {
     });
     $('#bottombar').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; this.audio.sfx('click'); this.tab = b.dataset.tab; this.calOffset = 0; this.renderPanel(); $$('#bottombar button').forEach((x) => x.classList.toggle('on', x === b)); });
     this.bindBottomBarFeel();
+    this.bindDeskFrame();
     $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') this.closeModal(); });
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.modalOpen()) this.closeModal(); });
     window.addEventListener('beforeunload', () => { if (this.game && !this.game.run.finished) Save.autosave(this.game.run); });
@@ -77,6 +81,96 @@ export class UI {
   }
   act_new() { this.showNewGame(); }
   /** Bottom menu feel: a hint pops up when the pointer rests on a button, and a press bursts with sparkles. */
+  // ================================================ 90s dating-sim frame
+  // On PC the dialogue lives in a text window under the scene (like Tokimeki Memorial); phones keep the overlay box.
+  bindDeskFrame() {
+    const mq = matchMedia('(min-width: 1024px) and (min-height: 521px)');
+    const apply = () => {
+      const desk = mq.matches, vn = $('#vn'), sg = $('#screen-game');
+      sg.classList.toggle('tm-desk', desk);
+      if (desk && vn.parentElement.id !== 'tbox') $('#tbox').appendChild(vn);
+      else if (!desk && vn.parentElement.id !== 'stage') $('#stage').appendChild(vn);
+    };
+    mq.addEventListener?.('change', apply); apply();
+    $('#mono').addEventListener('click', () => { if (this.monoTimer) this.finishMono(); });
+    $('#datetile').addEventListener('click', () => { this.audio.sfx('click'); this.tab = 'calendar'; this.syncTabs(); this.renderPanel(); });
+  }
+  renderStatbar() {
+    const run = this.game.run, prev = this.prevCells || {}, next = {};
+    const cell = (k, label, v, icon, cls = '') => { next[k] = v; return `<div class="sb-cell ${cls}" data-k="${k}">${icon ? `<img src="assets/ui/icons/${icon}.png" alt="">` : ''}<span class="sb-l">${label}</span><span class="sb-v">${k === 'money' ? '¥' + Math.round(prev[k] ?? v).toLocaleString() : String(Math.floor(prev[k] ?? v)).padStart(3, '0')}</span></div>`; };
+    const host = $('#sb-cells');
+    host.innerHTML = STATS.map((k) => cell(k, STAT_SHORT[k], effStat(run, k), 'stat_' + k)).join('') +
+      cell('energy', 'Energy', run.energy, null, 'res') + cell('pmood', 'Mood', run.pmood, null, 'res') + cell('rep', 'Rep.', run.rep, null, 'res') + cell('money', 'Money', run.money, null, 'res wide');
+    // count up / down to the new values, flash the cell and float the change
+    for (const [k, v] of Object.entries(next)) {
+      const was = prev[k]; if (was == null || Math.floor(was) === Math.floor(v)) continue;
+      const el = host.querySelector(`[data-k="${k}"]`), out = el.querySelector('.sb-v'), d = Math.floor(v) - Math.floor(was);
+      el.classList.add(d > 0 ? 'up' : 'down');
+      const f = document.createElement('i'); f.className = 'sb-delta'; f.textContent = (d > 0 ? '+' : '') + (k === 'money' ? '¥' + d.toLocaleString() : d); el.appendChild(f);
+      const t0 = performance.now(), dur = Math.min(900, 250 + Math.abs(d) * 40);
+      const step = (t) => { const p = Math.min(1, (t - t0) / dur), cur = was + (v - was) * (1 - Math.pow(1 - p, 3));
+        out.textContent = k === 'money' ? '¥' + Math.round(cur).toLocaleString() : String(Math.floor(cur)).padStart(3, '0'); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step); setTimeout(() => f.remove(), 1600);
+    }
+    this.prevCells = next;
+  }
+  renderDateTile() {
+    const run = this.game.run, di = this.game.dateInfo(), { y, m, d, dow } = dateOf(run.day);
+    const JDOW = ['日', '月', '火', '水', '木', '金', '土'];
+    const wx = di.weather === 'sunny' ? '<img src="assets/ui/icons/weather_sun.png" alt="Sunny">' : `<span title="${WEATHER[di.weather].name}">${WEATHER[di.weather].icon}</span>`;
+    $('#datetile').className = 'tm-frame se-' + di.season + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '');
+    $('#datetile').innerHTML = `<div class="dt-y">${y ?? 2027}</div><div class="dt-m">${m}<small>月</small></div><div class="dt-d">${d}</div><div class="dt-w">${DOW[dow]}<small>(${JDOW[dow]})</small></div>
+      <div class="dt-wx">${wx}</div><div class="dt-slots">${[0, 1, 2].map((i) => `<i class="${i === run.slot ? 'now' : i < run.slot ? 'past' : ''}" title="${this.slotName(i)}">${['☀', '◐', '☾'][i]}</i>`).join('')}</div>
+      ${di.holiday ? `<div class="dt-h">${E(di.holiday)}</div>` : ''}`;
+  }
+  // the player's own voice in the text window: 「Haru」 What should I do today?
+  renderMono(force = false) {
+    if (!this.game || this.inVN) return;
+    if (!force && this.monoHold > Date.now()) return;
+    const run = this.game.run, key = [run.day, run.slot, run.location, run.hin.stage].join('|');
+    if (!force && key === this.monoKey) return;
+    this.monoKey = key; this.setMono(monologue(run, this.game));
+  }
+  setMono(text, kind = '') {
+    const nameEl = $('#mono-name'), out = $('#mono-text'); if (!out) return;
+    nameEl.textContent = `「${this.game?.run.playerName || 'Haru'}」`;
+    $('#mono').dataset.kind = kind; clearInterval(this.monoTimer); this.monoTimer = null;
+    const chars = [...text]; out.textContent = ''; out.dataset.full = text;
+    if (this.meta.settings.textSpeed === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) { out.textContent = text; return; }
+    let i = 0; this.monoTimer = setInterval(() => { out.textContent += chars[i++] || ''; if (i % 3 === 0) this.audio.sfx('text'); if (i >= chars.length) this.finishMono(); }, 28);
+  }
+  finishMono() { clearInterval(this.monoTimer); this.monoTimer = null; const out = $('#mono-text'); if (out?.dataset.full) out.textContent = out.dataset.full; }
+  // what just happened, in the player's words, shown for a moment before their thoughts move on
+  monoResult(lines) {
+    if (!lines?.length || !$('#screen-game').classList.contains('tm-desk')) return;
+    this.setMono(lines.slice(0, 2).join('  '), 'result'); this.monoHold = Date.now() + 3200; this.monoKey = null;
+    clearTimeout(this.monoBack); this.monoBack = setTimeout(() => { this.monoHold = 0; this.renderMono(); }, 3300);
+  }
+  monoAfter(id, s) {
+    const a = ACT_BY_ID[id]; const parts = [];
+    for (const d of s.deltas || []) {
+      if (typeof d.v !== 'number' || !DELTA_LABEL[d.k] || d.k === 'ap' || d.k === 'trust') continue;
+      const n = Math.round(d.v * 10) / 10; if (!n) continue;
+      parts.push(d.k === 'money' ? `¥${n > 0 ? '+' : ''}${n.toLocaleString()}` : `${DELTA_LABEL[d.k]} ${n > 0 ? '+' : ''}${n}`);
+    }
+    const lead = s.lines?.[0] || (a ? `${a.name} — done.` : '');
+    if (lead || parts.length) this.monoResult([lead, parts.length ? '(' + parts.slice(0, 4).join(' · ') + ')' : ''].filter(Boolean));
+  }
+  // a page torn off the wall calendar at the start of each day
+  dayCard(day) {
+    return new Promise((resolve) => {
+      const { m, d, dow } = dateOf(day), di = this.game.dateInfo(), JDOW = ['日', '月', '火', '水', '木', '金', '土'];
+      const prev = dateOf(Math.max(0, day - 1));
+      const el = document.createElement('div'); el.className = 'day-card se-' + di.season;
+      el.innerHTML = `<div class="dc-cal"><div class="dc-ring"></div>
+        <div class="dc-page dc-old"><div class="dc-m">${MONTHS[prev.m - 1]}</div><div class="dc-d">${prev.d}</div><div class="dc-w">${DOW[prev.dow]}</div></div>
+        <div class="dc-page dc-new ${dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}"><div class="dc-m">${MONTHS[m - 1]} <small>${m}月</small></div><div class="dc-d">${d}</div><div class="dc-w">${DOW_FULL_EN[dow]} <small>(${JDOW[dow]})</small></div>
+        <div class="dc-x">${di.holiday ? '✿ ' + E(di.holiday) : di.breakName ? E(di.breakName) : di.school ? 'School day' : 'Day off'} · Day ${day + 1}</div></div></div>`;
+      document.body.appendChild(el); this.audio.sfx('page');
+      let done = false; const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => { el.remove(); resolve(); }, 260); };
+      el.addEventListener('click', end); setTimeout(end, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 1500);
+    });
+  }
   bindBottomBarFeel() {
     const HINT = {
       actions: ['Actions', 'Things you can do right here, right now. Each one uses up this time slot.'],
@@ -91,7 +185,9 @@ export class UI {
     const show = (b) => {
       hide(); const h = HINT[b.dataset.tab]; if (!h) return;
       tip = document.createElement('div'); tip.className = 'bb-tip'; tip.innerHTML = `<b>${h[0]}</b>${h[1]}`;
-      const r = b.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - 120, Math.max(120, r.left + r.width / 2)) + 'px'; tip.style.top = (r.top - 10) + 'px';
+      const r = b.getBoundingClientRect();
+      if (document.getElementById('screen-game').classList.contains('tm-desk')) { tip.classList.add('side'); tip.style.left = (r.right + 14) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; }
+      else { tip.style.left = Math.min(innerWidth - 120, Math.max(120, r.left + r.width / 2)) + 'px'; tip.style.top = (r.top - 10) + 'px'; }
       document.body.appendChild(tip); this.audio.sfx('text');
     };
     const bar = $('#bottombar');
@@ -200,7 +296,7 @@ export class UI {
       if (res.scene) { await this.fade(false); await this.vn.play(res.scene, g); }
       if (run.pendingEnding) return this.ending();
       await this.fade(false);
-      this.toast(`${fmtDateLong(run.day)}`, 'gold');
+      if (this.meta.settings.dayCard !== false) await this.dayCard(run.day); else this.toast(`${fmtDateLong(run.day)}`, 'gold');
     }
     this.tab = 'actions'; $$('#bottombar button').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'actions'));
     return this.beginSlot();
@@ -234,7 +330,7 @@ export class UI {
         const res = await import('./minigames.js').then((m) => m.runMinigame($('#minigame'), r.minigame.game, { seed: run.seed + run.day + run.slot }, this.audio));
         r = g.perform(id, { minigameResult: res });
       }
-      if (r.summary) this.showSummary(r.summary);
+      if (r.summary) { this.showSummary(r.summary); this.monoAfter(id, r.summary); }
       this.render();
       if (r.scene) {
         const res = await this.vn.play(r.scene, g);
@@ -313,6 +409,8 @@ export class UI {
   setVNMode(on) {
     this.inVN = on;
     if (on) $('#hinode-here').hidden = true;
+    if (!on) { this.monoKey = null; setTimeout(() => this.renderMono(), 0); }
+    $('#screen-game').classList.toggle('in-vn', on);
     if (!on) { this.hideBust(); this.hideZoBust(); this.renderStageSprite(); $('#sprite').classList.remove('vn-up'); if (this.game) $('#loc-tag').textContent = LOCATIONS[this.game.run.location]?.name || ''; }
     $('#panel').style.pointerEvents = on ? 'none' : ''; $('#panel').style.opacity = on ? '.5' : '';
     $('#bottombar').style.pointerEvents = on ? 'none' : '';
@@ -365,7 +463,7 @@ export class UI {
   // ======================================================== render
   render(full = false) {
     if (!this.game) return;
-    this.renderTop(); this.renderSide();
+    this.renderTop(); this.renderSide(); this.renderStatbar(); this.renderDateTile(); this.renderMono();
     const loc = this.game.run.location;
     $('#loc-tag').textContent = LOCATIONS[loc]?.name || loc;
     if (full || this.currentBg !== this.bgFor(loc)) { if (!this.inVN) this.drawBg(this.bgFor(loc)); }
@@ -391,6 +489,7 @@ export class UI {
     if (!this.game) return;
     const run = this.game.run, h = run.hin, mood = MOODS[h.mood];
     $('#side-face').src = faceUrl(null, h.mood);
+    $('.hin-face').style.setProperty('--beat', (1.5 - h.stage * 0.16).toFixed(2) + 's'); $('.hin-face').dataset.stage = h.stage;
     $('#side-mood').innerHTML = `<i style="background:${mood.color}"></i>${mood.name}`;
     $('#side-stage').textContent = STAGES[h.stage].name;
     $('#side-hearts').innerHTML = [1, 2, 3, 4, 5].map((st) => `<img src="assets/ui/icons/heart.png" class="${st <= h.stage ? '' : 'off'}" alt="${st <= h.stage ? '♥' : '♡'}" title="${STAGES[st].name}">`).join('');
@@ -675,6 +774,7 @@ export class UI {
       <span>Text speed</span><input type="range" min="10" max="58" step="1" data-set="textSpeed" value="${s.textSpeed}">
       <span>Auto-play delay</span><input type="range" min="600" max="4000" step="100" data-set="autoDelay" value="${s.autoDelay}">
       <span>Nightly diary popup</span><input type="checkbox" data-set="diaryPopup" ${s.diaryPopup !== false ? 'checked' : ''}>
+      <span>New-day calendar page</span><input type="checkbox" data-set="dayCard" ${s.dayCard !== false ? 'checked' : ''}>
     </div><p class="muted">Keyboard: Space/Enter advance · 1–9 choose · hold Ctrl to fast-forward · Esc closes windows.</p>`, (b) => {
       $$('[data-set]', b).forEach((i) => i.oninput = () => { const k = i.dataset.set; s[k] = i.type === 'checkbox' ? i.checked : +i.value; this.audio.apply(); Save.saveMeta(this.meta); });
     });

@@ -13,6 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="styles/main.css">
 <link rel="stylesheet" href="styles/ui-skin.css">
+<link rel="stylesheet" href="styles/tokimeki.css">
 </head>
 <body>
 <div id="app">
@@ -58,6 +59,10 @@
       <button class="btn icon tb-status-toggle" data-act="drawer" aria-label="Status">♥</button>
     </header>
 
+    <!-- 90s dating-sim frame (desktop): stat board, date tile, text window -->
+    <header id="statbar" class="tm-frame" aria-label="Your stats"><div class="sb-cells" id="sb-cells"></div></header>
+    <div id="datetile" class="tm-frame" aria-label="Date"></div>
+
     <main id="main">
       <div id="stage" class="stage">
         <canvas id="bg" width="320" height="180"></canvas>
@@ -87,6 +92,10 @@
       </div>
       <div id="panel" class="panel pixel-frame"></div>
     </main>
+
+    <div id="tbox" class="tm-frame">
+      <div id="mono" class="mono"><span class="mono-name" id="mono-name"></span><span class="mono-text" id="mono-text"></span><span class="mono-cursor">▼</span></div>
+    </div>
 
     <aside id="side" class="side">
       <div class="side-inner">

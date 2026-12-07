@@ -65,6 +65,7 @@ erases progress.
 - **Diary & album:** a diary entry written each night from what actually happened that day, and a photo album of key moments.
 - **Saves:** automatic saving at every slot plus on tab hide or close, a rolling backup, 5 manual slots, JSON export/import, versioned format with migration, checksums, validation and corrupted-save recovery.
 - **Presentation:** 53 hand-painted 1280×720 backgrounds (`assets/backgrounds/`, picked by location, time of day, season and weather, with evening/night/rain tinting); the café, arcade and observatory borrow the closest painting, particle weather (rain, snow, sakura, leaves, fireflies), original WebAudio chiptune soundtrack (10 tracks), ambience and UI sounds with volume and mute.
+- **90s dating-sim screen (PC):** a Tokimeki Memorial–style frame in sakura colours: a scrolling checkered wallpaper, bevelled rosewood frames, a stat board of 3-digit numbers that count up and flash when they change, a desk-calendar date tile, a column of command tiles, and a text window under the scene. Between scenes the text window shows your own thoughts (「Haru」 What should I do today?), reacting to the time, season, Hinode, Zo, your energy and your promises; after an activity it shows what you got. Each morning a calendar page is torn off (can be turned off in Settings). Hinode's card has a heartbeat that gets faster as you grow closer.
 - **Responsive:** desktop, tablet, phone portrait (side panel becomes a drawer; dialogue moves below the art) and phone landscape.
 
 ## Project structure

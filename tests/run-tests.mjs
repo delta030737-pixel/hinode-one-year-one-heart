@@ -19,6 +19,7 @@ import { STATS, STAGE_REQ, SAVE_VERSION } from '../src/config.js';
 import { ensureZo, zoLocation, zoStatus, rivalryLabel, hinodeDecides, changeZo, zoRemembers, pulls, ZO_FACES, ZO_MOODS, zoCheck } from '../src/zo.js';
 import { ZO_EVENTS, ZO_TALKS, HZ_TALKS } from '../src/content/zo_events.js';
 import { LOCATIONS } from '../src/data/locations.js';
+import { monologue } from '../src/monologue.js';
 import { readFileSync, existsSync } from 'node:fs';
 
 let pass = 0, fail = 0; const results = [];
@@ -419,6 +420,16 @@ test('Zo: interactions work through the game API', () => {
   for (const id of ['z_observe', 'z_hinode', 'z_talk']) { const r = g.perform(id); assert(r.ok, id + ' ' + r.reason); if (r.scene) playScene(g, r.scene, { choice: 'random' }, { next: () => 0.3, chance: () => true }); }
   assert(run.zo.playerTalks === 1 && g.perform('z_hinode').ok === false, 'once a day');
 });
+test('Monologue: a thought for every day, slot and place, and it never changes the run', () => {
+  const run = createRun({ seed: 'MONO-1' }); const g = new Game(run); const before = JSON.stringify(run); let n = 0;
+  for (let d = 0; d < totalDays(); d += 7) for (let s = 0; s < 3; s++) for (const loc of Object.keys(LOCATIONS)) {
+    run.day = d; run.slot = s; run.location = loc; const t = monologue(run, g);
+    if (typeof t !== 'string' || t.length < 6) throw new Error(`empty thought on day ${d} slot ${s} at ${loc}`); n++;
+  }
+  run.day = 0; run.slot = 0; run.location = JSON.parse(before).location;
+  eq(JSON.stringify(run), before); if (n < 500) throw new Error('too few samples');
+});
+
 // ---------------- Report
 for (const r of results) console.log(r[0] === 'PASS' ? '✓' : '✗', r[1], r[2] ? '— ' + r[2] : '');
 console.log('\nOutcomes:', JSON.stringify(outcomes));
