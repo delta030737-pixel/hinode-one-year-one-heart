@@ -1,9 +1,11 @@
 /* Hinode: One Year, One Heart — 90s Japanese dating-sim pixel UI */
+@font-face { font-family: 'Chakra Petch'; font-weight: 400; src: url('../assets/fonts/chakra-petch-thai-400-normal.woff2') format('woff2'); font-display: swap; unicode-range: U+0E01-0E5B, U+200B-200D, U+25CC; }
+@font-face { font-family: 'Chakra Petch'; font-weight: 600 700; src: url('../assets/fonts/chakra-petch-thai-600-normal.woff2') format('woff2'); font-display: swap; unicode-range: U+0E01-0E5B, U+200B-200D, U+25CC; }
 @font-face { font-family: 'DotGothic16'; src: url('../assets/fonts/dotgothic16-latin-400-normal.woff2') format('woff2'); font-display: swap; }
 :root {
   --ink: #1b0f1d; --plum: #2a1a2e; --plum2: #3a2440; --plum3: #4b2f52; --pink: #f4b8d6; --pink2: #ff8fbd; --rose: #e05a8a;
   --cream: #fff4e6; --cream2: #f6e6d2; --gold: #ffd27a; --sky: #9ad0ff; --mint: #9be8b5; --red: #e05a5a; --muted: #b9a6bd;
-  --px: 3px; --font: 'DotGothic16', 'Hiragino Kaku Gothic Pro', 'Meiryo', 'MS Gothic', monospace;
+  --px: 3px; --font: 'DotGothic16', 'Chakra Petch', 'Hiragino Kaku Gothic Pro', 'Meiryo', 'MS Gothic', monospace;
   --top-h: 46px; --bot-h: 54px; --side-w: 290px;
 }
 * { box-sizing: border-box; }

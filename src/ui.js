@@ -18,6 +18,7 @@ import { ensureZo, zoSpriteUrl, zoBustUrl, zoFaceUrl, ZO_MOODS, zoStatus, rivalr
 import { ZO_EVENT_TITLES } from './content/zo_events.js';
 import * as Save from './save.js';
 import { monologue } from './monologue.js';
+import { T, Tf, lang, loadLang, retranslate, LANGS } from './i18n.js';
 import { ACT_BY_ID } from './data/activities.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -71,6 +72,7 @@ export class UI {
     $('[data-act=continue]').hidden = !Save.hasAuto();
     $('#title-version').textContent = 'v' + GAME_VERSION;
     $('#title-offline').textContent = navigator.onLine ? 'Online' : 'Offline mode';
+    $$('.lang-btn').forEach((b) => { b.classList.toggle('on', b.dataset.lang === lang()); b.onclick = () => this.setLanguage(b.dataset.lang); });
     this.audio.music('title'); this.audio.ambience(null);
   }
   act_continue() {
@@ -83,6 +85,16 @@ export class UI {
   /** Bottom menu feel: a hint pops up when the pointer rests on a button, and a press bursts with sparkles. */
   // ================================================ 90s dating-sim frame
   // On PC the dialogue lives in a text window under the scene (like Tokimeki Memorial); phones keep the overlay box.
+  /** Switch language at any time; everything on screen is re-drawn in the new language. */
+  async setLanguage(l) {
+    if (l === lang()) return;
+    await loadLang(l);
+    this.audio.sfx('chime');
+    retranslate();
+    $$('.lang-btn').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang()));
+    $$('[data-set=lang]').forEach((sel) => { sel.value = lang(); });
+    if (this.game && !$('#screen-game').hidden) { this.monoKey = null; this.prevCells = null; this.render(true); }
+  }
   bindDeskFrame() {
     const mq = matchMedia('(min-width: 1024px) and (min-height: 521px)');
     const apply = () => {
@@ -129,7 +141,7 @@ export class UI {
     if (!force && this.monoHold > Date.now()) return;
     const run = this.game.run, key = [run.day, run.slot, run.location, run.hin.stage].join('|');
     if (!force && key === this.monoKey) return;
-    this.monoKey = key; this.setMono(monologue(run, this.game));
+    this.monoKey = key; this.setMono(T(monologue(run, this.game)));
   }
   setMono(text, kind = '') {
     const nameEl = $('#mono-name'), out = $('#mono-text'); if (!out) return;
@@ -151,10 +163,10 @@ export class UI {
     for (const d of s.deltas || []) {
       if (typeof d.v !== 'number' || !DELTA_LABEL[d.k] || d.k === 'ap' || d.k === 'trust') continue;
       const n = Math.round(d.v * 10) / 10; if (!n) continue;
-      parts.push(d.k === 'money' ? `¥${n > 0 ? '+' : ''}${n.toLocaleString()}` : `${DELTA_LABEL[d.k]} ${n > 0 ? '+' : ''}${n}`);
+      parts.push(d.k === 'money' ? `¥${n > 0 ? '+' : ''}${n.toLocaleString()}` : `${T(DELTA_LABEL[d.k])} ${n > 0 ? '+' : ''}${n}`);
     }
-    const lead = s.lines?.[0] || (a ? `${a.name} — done.` : '');
-    if (lead || parts.length) this.monoResult([lead, parts.length ? '(' + parts.slice(0, 4).join(' · ') + ')' : ''].filter(Boolean));
+    const lead = s.lines?.[0] || (a ? Tf('{0} — done.', T(a.name)) : '');
+    if (lead || parts.length) this.monoResult([T(lead), parts.length ? '(' + parts.slice(0, 4).join(' · ') + ')' : ''].filter(Boolean));
   }
   // a page torn off the wall calendar at the start of each day
   dayCard(day) {
@@ -500,7 +512,7 @@ export class UI {
       const items = chk.missing.map((m) => `<li>${E(m)}</li>`).join('');
       const note = due?.story ? `<li class="ok">Hinode will reach out ${when}.</li>` : !chk.missing.length ? `<li class="ok">Ready! It happens ${when}.</li>` : '';
       $('#side-next div').innerHTML = h.stage >= 5 ? '<p>Together, always.</p>' : `<ul>${items}${note}</ul><small>When everything else is done, the story moment comes the next day.</small>`; }
-    $('#side-stats').innerHTML = STATS.map((k) => this.meter(STAT_NAMES[k].slice(0, 10), effStat(run, k), 100, 'var(--bar)', [], 'stat_' + k)).join('');
+    $('#side-stats').innerHTML = STATS.map((k) => this.meter(lang() === 'en' ? STAT_NAMES[k].slice(0, 10) : T(STAT_NAMES[k]), effStat(run, k), 100, 'var(--bar)', [], 'stat_' + k)).join('');
     $('#side-res').innerHTML = this.meter('Energy', run.energy, 100, 'var(--mint)') + this.meter('Mood', run.pmood, 100, '#ffb84d') + this.meter('Reputation', run.rep, 100, '#c0a0ff');
     $('#side-seed').textContent = `Seed ${run.seed} · Day ${run.day + 1}/${totalDays()}${run.ngPlus ? ' · NG+' + run.ngPlus : ''}`;
   }
@@ -774,9 +786,10 @@ export class UI {
       <span>Text speed</span><input type="range" min="10" max="58" step="1" data-set="textSpeed" value="${s.textSpeed}">
       <span>Auto-play delay</span><input type="range" min="600" max="4000" step="100" data-set="autoDelay" value="${s.autoDelay}">
       <span>Nightly diary popup</span><input type="checkbox" data-set="diaryPopup" ${s.diaryPopup !== false ? 'checked' : ''}>
+      <span>Language / ภาษา</span><select data-set="lang" data-noi18n>${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === lang() ? 'selected' : ''}>${v.native}</option>`).join('')}</select>
       <span>New-day calendar page</span><input type="checkbox" data-set="dayCard" ${s.dayCard !== false ? 'checked' : ''}>
     </div><p class="muted">Keyboard: Space/Enter advance · 1–9 choose · hold Ctrl to fast-forward · Esc closes windows.</p>`, (b) => {
-      $$('[data-set]', b).forEach((i) => i.oninput = () => { const k = i.dataset.set; s[k] = i.type === 'checkbox' ? i.checked : +i.value; this.audio.apply(); Save.saveMeta(this.meta); });
+      $$('[data-set]', b).forEach((i) => i.oninput = () => { const k = i.dataset.set; if (k === 'lang') return this.setLanguage(i.value); s[k] = i.type === 'checkbox' ? i.checked : +i.value; this.audio.apply(); Save.saveMeta(this.meta); });
     });
   }
   openHelp() {
@@ -828,12 +841,12 @@ export class UI {
     const gifts = run.memories.filter((m) => m.cat === 'gift').length;
     $('#screen-ending').innerHTML = `<div class="end-wrap">
       <div class="end-hero pixel-frame"><canvas id="end-bg" width="320" height="180"></canvas>${ed.cg ? `<img class="end-cg" src="${cgUrl(ed.cg)}" alt="">` : `<img src="${spriteUrl(id === 'missed' ? 'outfits/uniform_back' : ({ marriage: 'v3/body_kimono', engaged: 'v3/bust_cheek', dating: 'v3/chibi_love', first_love: 'v3/chibi_hold', good_friends: 'v3/body_u_wave', zo_route: 'v3/body_u_wave', mutual: 'v3/chibi_giggle' }[id] || 'v3/body_u_front'))}" alt="">`}${['zo_route', 'mutual'].includes(id) ? `<img class="end-zo" src="assets/characters/zo/body/${id === 'zo_route' ? 'front' : 'front2'}.png" alt="Zo">` : ''}</div>
-      <div class="end-title"><div class="sub">${E(ed.subtitle.toUpperCase())}</div><div class="main">${E(ed.title)}</div><div class="muted">${E(run.playerName)} & Hinode · Seed ${E(run.seed)}${run.ngPlus ? ' · NG+' + run.ngPlus : ''}</div></div>
+      <div class="end-title"><div class="sub">${E(lang() === 'en' ? ed.subtitle.toUpperCase() : T(ed.subtitle))}</div><div class="main">${E(ed.title)}</div><div class="muted">${E(run.playerName)} & Hinode · Seed ${E(run.seed)}${run.ngPlus ? ' · NG+' + run.ngPlus : ''}</div></div>
       <div class="end-grid">
         <div class="pixel-frame" style="padding:12px"><h3>Final statistics</h3>${STATS.map((k) => this.meter(STAT_NAMES[k], effStat(run, k), 100, 'var(--pink2)')).join('')}${this.meter('Affection', run.hin.ap, 1000, 'var(--pink2)')}${this.meter('Trust', run.hin.trust, 100, 'var(--sky)')}${this.meter('Understanding', run.hin.understanding, 100, 'var(--gold)')}
           <div class="card" style="margin-top:8px">Stage: ${STAGES[run.hin.stage].name}<br>Times together: ${run.hin.met} · Dates: ${run.hin.dates}<br>Gifts she treasured: ${gifts}<br>Promises kept: ${kept} · broken: ${broken}<br>Money left: ¥${run.money.toLocaleString()}<br>Preferences learned: ${Object.keys(run.knownPrefs).length}/${Object.keys(PREFS).length}</div></div>
         <div class="pixel-frame" style="padding:12px"><h3>Run summary</h3><div class="list">${s.top.map((m) => `<div class="card"><span class="d">${m.date}</span><span class="t">${E(m.title)}</span><br>${E(m.text)}</div>`).join('')}</div>
-          ${rec ? `<p style="color:var(--gold)">★ +${rec.stars} Memory Stars (total ${this.meta.stars})</p>` : ''}</div>
+          ${rec ? `<p style="color:var(--gold)">${E(Tf('★ +{0} Memory Stars (total {1})', rec.stars, this.meta.stars))}</p>` : ''}</div>
       </div>
       <div class="row-end" style="justify-content:center"><button class="btn" data-act="end-meta">Spend Memory Stars</button><button class="btn primary" data-act="end-ngplus">New Game+ ▶</button><button class="btn" data-act="end-title">Title</button></div>
     </div>`;

@@ -1,5 +1,6 @@
 // Data-driven dialogue/scene engine. Pure logic, no DOM: the UI pulls steps from a Scene.
 import { streamFor } from './rng.js';
+import { T, lang } from './i18n.js';
 import { season, dateOf, dayOf } from './calendar.js';
 import { weatherFor } from './weather.js';
 import { evaluateTone, recordTone, applyTalkResult, gainAP, gainTrust, advanceStage } from './affection.js';
@@ -103,12 +104,13 @@ export function applyFx(run, fx, out = []) {
 // ---------- Text interpolation ----------
 export function fmt(run, text) {
   if (!text) return '';
-  return text
+  const th = lang() === 'th';
+  return T(text)
     .replace(/\{p\}/g, run.playerName)
-    .replace(/\{jr\}/g, 'junior')
-    .replace(/\{JR\}/g, 'Junior')
+    .replace(/\{jr\}/g, th ? 'รุ่นน้อง' : 'junior')
+    .replace(/\{JR\}/g, th ? 'รุ่นน้อง' : 'Junior')
     .replace(/\{stage\}/g, String(run.hin.stage))
-    .replace(/\{mood\}/g, (MOODS[run.hin.mood]?.name || '').toLowerCase());
+    .replace(/\{mood\}/g, th ? T(MOODS[run.hin.mood]?.name || '') : (MOODS[run.hin.mood]?.name || '').toLowerCase());
 }
 
 // Named hooks that generate nodes dynamically (e.g. memory recall)
@@ -169,9 +171,9 @@ export class Scene {
         if (o.need) {
           for (const [k, v] of Object.entries(o.need)) {
             if (k === 'money') { if (run.money < v) { locked = true; reason = `¥${v}`; } }
-            else if (k === 'item') { if (!run.inventory[v]) { locked = true; reason = ITEMS[v]?.name || v; } }
-            else if (k === 'pref') { if (!run.knownPrefs[v]) { locked = true; reason = 'You don\'t know this yet'; } }
-            else if (effStat(run, k) < v) { locked = true; reason = `${k.toUpperCase()} ${v}`; }
+            else if (k === 'item') { if (!run.inventory[v]) { locked = true; reason = T(ITEMS[v]?.name || v); } }
+            else if (k === 'pref') { if (!run.knownPrefs[v]) { locked = true; reason = T('You don\'t know this yet'); } }
+            else if (effStat(run, k) < v) { locked = true; reason = `${T(k.toUpperCase())} ${v}`; }
           }
         }
         return { ...o, text: fmt(run, o.t), locked, reason };

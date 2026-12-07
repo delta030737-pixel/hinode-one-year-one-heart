@@ -20,6 +20,11 @@ import { ensureZo, zoLocation, zoStatus, rivalryLabel, hinodeDecides, changeZo, 
 import { ZO_EVENTS, ZO_TALKS, HZ_TALKS } from '../src/content/zo_events.js';
 import { LOCATIONS } from '../src/data/locations.js';
 import { monologue } from '../src/monologue.js';
+import { useDict, T, Tf } from '../src/i18n.js';
+import TH from '../src/lang/th.js';
+import { ZO_EVENTS as ZE2 } from '../src/content/zo_events.js';
+import { ACTIVITIES } from '../src/data/activities.js';
+import { ITEMS } from '../src/data/items.js';
 import { readFileSync, existsSync } from 'node:fs';
 
 let pass = 0, fail = 0; const results = [];
@@ -428,6 +433,37 @@ test('Monologue: a thought for every day, slot and place, and it never changes t
   }
   run.day = 0; run.slot = 0; run.location = JSON.parse(before).location;
   eq(JSON.stringify(run), before); if (n < 500) throw new Error('too few samples');
+});
+
+test('Thai: every line of story, every activity, item and place has a translation', () => {
+  useDict('th', TH);
+  try {
+    const KEYS = new Set(['h', 'z', 'n', 'p', 't', 'text', 'title', 'name', 'desc', 'subtitle', 'prompt']);
+    const miss = new Set(); let n = 0; const seen = new Set();
+    const walk = (o, k) => {
+      if (o == null) return;
+      if (typeof o === 'string') { if ((KEYS.has(k) || k === '#') && /[A-Za-z]{2}/.test(o) && !/^[a-z_0-9]+$/.test(o)) { n++; if (T(o) === o) miss.add(o); } return; }
+      if (typeof o !== 'object' || seen.has(o)) return; seen.add(o);
+      if (Array.isArray(o)) { for (const x of o) walk(x, typeof x === 'string' && ['lines', 'then', 'else', '#'].includes(k) ? '#' : k); return; }
+      for (const [kk, v] of Object.entries(o)) walk(v, kk);
+    };
+    walk([TALKS, EVENTS, ZE2, ZO_TALKS, HZ_TALKS, ENDINGS, MARRIAGE_VARIANTS, ACTIVITIES, ITEMS, LOCATIONS], 'root');
+    if (miss.size) throw new Error(`${miss.size} of ${n} untranslated, e.g. "${[...miss][0]}"`);
+    if (n < 1700) throw new Error('walker found too little text: ' + n);
+  } finally { useDict('en', []); }
+});
+test('Thai: placeholders survive translation; composed labels and dates translate', () => {
+  const d = TH[0]; const bad = [];
+  for (const [k, v] of Object.entries(d)) for (const ph of ['{0}', '{1}', '{2}', '{p}', '{loc}']) if (k.split(ph).length !== v.split(ph).length) bad.push(k);
+  if (bad.length) throw new Error('placeholder lost: ' + bad[0]);
+  useDict('th', TH);
+  try {
+    eq(T('Day 3/366'), 'วันที่ 3/366'); eq(T('INT+ · EN−14 · Mood−'), 'ปัญญา+ · พลัง−14 · อารมณ์−');
+    eq(Tf('Affection {0}/{1}', 10, 20), 'ความชอบ 10/20');
+    if (T('Cloudy weather today. Trained hard. Everything aches.') !== 'วันนี้อากาศมีเมฆ ฝึกหนัก ปวดไปทั้งตัว') throw new Error('diary sentences: ' + T('Cloudy weather today. Trained hard. Everything aches.'));
+    eq(T('A sentence the game never says.'), 'A sentence the game never says.');
+  } finally { useDict('en', []); }
+  eq(T('Day 3/366'), 'Day 3/366');   // English is untouched
 });
 
 // ---------------- Report

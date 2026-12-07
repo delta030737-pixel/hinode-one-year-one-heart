@@ -1,4 +1,5 @@
 // Real calendar: day index 0 = April 1 of START_YEAR, last day = March 31 next year.
+import { T, lang } from './i18n.js';
 import { START_YEAR } from './config.js';
 
 const DAY_MS = 86400000;
@@ -90,10 +91,13 @@ export function isWeekend(day, year = START_YEAR) { const { dow } = dateOf(day, 
 
 export function fmtDate(day, year = START_YEAR) {
   const { m, d, dow } = dateOf(day, year);
+  if (lang() === 'th') return `${d} ${TH_MON[m - 1]} (${T(DOW[dow])})`;
   return `${MONTHS[m - 1].slice(0, 3)} ${d} (${DOW[dow]})`;
 }
 export function fmtDateLong(day, year = START_YEAR) {
   const { y, m, d, dow } = dateOf(day, year);
+  if (lang() === 'th') return `${T(DOW_FULL[dow])}ที่ ${d} ${T(MONTHS[m - 1])} ${y}`;
   return `${DOW_FULL[dow]}, ${MONTHS[m - 1]} ${d}, ${y}`;
 }
-export { DOW, DOW_FULL, MONTHS };
+const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+export { DOW, DOW_FULL, MONTHS, TH_MON };

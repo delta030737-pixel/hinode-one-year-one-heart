@@ -1,6 +1,11 @@
 // Entry point.
 import { UI } from './ui.js';
+import { loadLang, savedLang, startDomPass, recordMisses, T } from './i18n.js';
 
+// language first, so the title screen is drawn in the player's language
+try { await loadLang(savedLang()); } catch (e) { console.warn('Language failed to load, using English', e); await loadLang('en'); }
+if (location.search.includes('i18n-record')) recordMisses((window.__i18nMiss = new Set()));   // dev aid: list untranslated text
+startDomPass();
 const ui = new UI();
 window.__hinode = ui; // debug handle
 ui.showTitle();
@@ -11,10 +16,10 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('./service-worker.js').then((reg) => {
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing; if (!nw) return;
-        nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) ui.toast('An update is ready — reload to play the new version.', 'gold'); });
+        nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) ui.toast(T('An update is ready — reload to play the new version.'), 'gold'); });
       });
     }).catch((e) => console.warn('SW registration failed', e));
   });
 }
-window.addEventListener('online', () => ui.toast('Back online.'));
-window.addEventListener('offline', () => ui.toast('Offline — the game keeps working.'));
+window.addEventListener('online', () => ui.toast(T('Back online.')));
+window.addEventListener('offline', () => ui.toast(T('Offline — the game keeps working.')));

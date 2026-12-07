@@ -65,6 +65,7 @@ erases progress.
 - **Diary & album:** a diary entry written each night from what actually happened that day, and a photo album of key moments.
 - **Saves:** automatic saving at every slot plus on tab hide or close, a rolling backup, 5 manual slots, JSON export/import, versioned format with migration, checksums, validation and corrupted-save recovery.
 - **Presentation:** 53 hand-painted 1280×720 backgrounds (`assets/backgrounds/`, picked by location, time of day, season and weather, with evening/night/rain tinting); the café, arcade and observatory borrow the closest painting, particle weather (rain, snow, sakura, leaves, fireflies), original WebAudio chiptune soundtrack (10 tracks), ambience and UI sounds with volume and mute.
+- **Languages:** English and Thai (ภาษาไทย). Pick on the title screen or in Settings; switching is instant and keeps your progress. Every line of the story, the menus, the diary and the endings are translated. Thai uses Chakra Petch, a squared Thai typeface that sits well beside the pixel font, with Thai versions of the lettered UI art and word-aware line breaking. See `tools/i18n/README.md`.
 - **90s dating-sim screen (PC):** a Tokimeki Memorial–style frame in sakura colours: a scrolling checkered wallpaper, bevelled rosewood frames, a stat board of 3-digit numbers that count up and flash when they change, a desk-calendar date tile, a column of command tiles, and a text window under the scene. Between scenes the text window shows your own thoughts (「Haru」 What should I do today?), reacting to the time, season, Hinode, Zo, your energy and your promises; after an activity it shows what you got. Each morning a calendar page is torn off (can be turned off in Settings). Hinode's card has a heartbeat that gets faster as you grow closer.
 - **Responsive:** desktop, tablet, phone portrait (side panel becomes a drawer; dialogue moves below the art) and phone landscape.
 
@@ -130,4 +131,5 @@ See `docs/TESTING.md` for the full report, including browser and mobile testing.
 
 - Hinode character art: from the reference image and sprite sheet supplied by the project owner.
 - Font: DotGothic16 © The DotGothic16 Project Authors, SIL Open Font License 1.1 (`assets/fonts/OFL-DotGothic16.txt`).
+- Thai font: Chakra Petch © The Chakra Petch Project Authors, SIL Open Font License 1.1 (`assets/fonts/OFL-ChakraPetch.txt`).
 - All code, backgrounds, music and sound effects: original, generated for this project.

@@ -1,4 +1,5 @@
 // Visual-novel presenter: typewriter, click/keys to advance, choices, log, skip, fast-forward, auto-play.
+import { wordsOf, T, lang } from './i18n.js';
 import { MOODS } from './config.js';
 import { zoFaceUrl, zoFace } from './zo.js';
 import { ZO_EVENT_TITLES } from './content/zo_events.js';
@@ -172,12 +173,16 @@ export class VN {
       const feel = isH ? feelingOf(st.face, run.hin.mood) : isZ ? (ZO_FEEL[zoFace(st.face)] || 'calm') : st.speaker ? 'calm' : 'narr';
       const mult = FEEL_SPEED[feel] || 1;
       const el = this.textEl; el.textContent = ''; el.dataset.feel = feel;
-      const chars = [...text];
+      // Thai has no spaces: split into words and grapheme clusters so tone marks stay on their letters
+      const segs = wordsOf(text);
+      const chars = segs ? segs.flatMap((w) => (w.space ? [{ c: w.word, sp: true }] : w.g.map((g, gi) => ({ c: g, nw: gi === 0 }))))
+        : [...text].map((c) => ({ c, sp: c === ' ' || c === '\n' }));
       let word = null;
       const addTo = (n) => {           // append characters as animated spans; words stay unbreakable, spaces wrap normally
         for (; i < n && i < chars.length; i++) {
-          const c = chars[i];
-          if (c === ' ' || c === '\n') { el.appendChild(document.createTextNode(c)); word = null; continue; }
+          const u = chars[i], c = u.c;
+          if (u.sp) { el.appendChild(document.createTextNode(c)); word = null; continue; }
+          if (u.nw && word) { el.appendChild(document.createTextNode('\u200B')); word = null; }
           if (!word) { word = document.createElement('span'); word.className = 'w'; el.appendChild(word); }
           const sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = c; sp.style.setProperty('--i', i % 12); word.appendChild(sp);
         }
@@ -188,7 +193,7 @@ export class VN {
         if ((isH || isZ) && i % 3 === 0) ui.audio.sfx(isZ ? 'textlow' : 'text');
         if (i < chars.length) {
           // shy / sad / tired voices hesitate at punctuation; angry and excited ones rush through
-          const last = chars[i - 1]; const pause = /[.…,!?—]/.test(last) && ['shy', 'sad', 'tired', 'love', 'jealous'].includes(feel) ? 160 : 0;
+          const last = chars[i - 1]?.c || ''; const pause = /[.…,!?—]/.test(last) && ['shy', 'sad', 'tired', 'love', 'jealous'].includes(feel) ? 160 : 0;
           this.typeTimer = setTimeout(tick, this.mode.fast ? 8 : Math.max(8, (60 - speed) / mult) + pause); return;
         }
         this.typingDone = true; this.nextEl.hidden = false;
@@ -204,7 +209,7 @@ export class VN {
     this.mode.skip = false; this.el.querySelector('[data-vn=skip]').classList.remove('on');
     return new Promise((resolve) => {
       this.choicesEl.innerHTML = '';
-      const head = document.createElement('img'); head.className = 'choice-head'; head.src = 'assets/ui/choices/choice_header.png'; head.alt = 'Choice'; this.choicesEl.appendChild(head);
+      const head = document.createElement('img'); head.className = 'choice-head'; head.src = lang() === 'th' ? 'assets/ui/choices/choice_header_th.png' : 'assets/ui/choices/choice_header.png'; head.alt = T('Choice'); this.choicesEl.appendChild(head);
       if (st.prompt) { const p = document.createElement('div'); p.className = 'vn-prompt'; p.textContent = st.prompt; this.choicesEl.appendChild(p); }
       st.options.forEach((o, i) => {
         const b = document.createElement('button');
