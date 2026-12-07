@@ -224,3 +224,16 @@ html[lang=th] .vn-name.hinode { background-image: url(../assets/ui/dialogue/name
 html[lang=th] .hud-rel { border-image-source: url(../assets/ui/hud/relationship_th.png) !important; }
 html[lang=th] .hud-stats { border-image-source: url(../assets/ui/hud/stats_panel_th.png) !important; }
 select[data-set=lang] { font: inherit; font-size: 14px; padding: 4px 8px; border-radius: 6px; border: 2px solid #e8a9c4; background: #fff6f9; color: #4a2a4e; }
+
+/* ------------------------------------------------------- character sheet 4 (smooth, upscaled art) */
+img[src*="/h4/"] { image-rendering: auto; }
+.bust { height: 84%; transform-origin: 50% 100%; animation: h4-breathe 4.2s ease-in-out infinite; }
+.tm-desk .bust { height: 90%; }
+.sprite.h4 { height: 58%; transform-origin: 50% 100%; animation: h4-breathe 3.4s ease-in-out infinite; }
+.sprite.h4[src*="c_sit"], .sprite.h4[src*="c_lie"] { height: 40%; }
+.tm-desk .sprite.h4.vn-up { height: 80%; }
+/* breathing: a tiny rise and fall, plus a slow sway of the head and shoulders */
+@keyframes h4-breathe { 0%, 100% { scale: 1 1; rotate: 0deg; } 50% { scale: 1.006 1.018; rotate: .35deg; } }
+.vn-portrait img[src*="/h4/"], .hin-face img { object-fit: cover; object-position: 50% 30%; }
+.title-portrait[src*="/h4/"] { animation: h4-breathe 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: reduce) { .bust, .sprite.h4, .title-portrait { animation: none; } }

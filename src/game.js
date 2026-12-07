@@ -577,29 +577,24 @@ export class Game {
   // Translate any pose name used in scripts to the definitive sheet's sprites, dressed for the occasion.
   dress(pose) {
     if (!pose) return pose;
-    if (pose.startsWith('v3/') || pose.startsWith('outfits/')) return pose;
+    if (pose.startsWith('h4/') || pose.startsWith('v3/') || pose.startsWith('outfits/')) return pose;
     const o = this.outfit();
-    if (o !== 'uniform' && !['sit_tired', 'sleep_pillow', 'chibi_lie'].includes(pose)) return 'v3/body_' + o;
+    // character sheet 4: chibi poses; outfits have one sprite each
+    if (o !== 'uniform' && !['sit_tired', 'sleep_pillow', 'chibi_lie'].includes(pose)) return { yukata: 'h4/c_yukata', kimono: 'h4/c_yukata', winter: 'h4/c_hoodie', coat: 'h4/c_hoodie', casual: 'h4/c_casual' }[o] || 'h4/c_hoodie';
     const MAP = {
-      stand_front: 'v3/body_u_front', stand_front2: 'v3/body_u_side', stand_smile: 'v3/body_u_step', stand_happy: 'v3/body_u_wave',
-      pose: 'v3/body_u_side', back_side: 'v3/body_u_side', walk_1: 'v3/body_u_walk', walk_2: 'v3/body_u_walk', walk_3: 'v3/body_u_walk',
-      cheer: 'v3/chibi_cheer', shy: 'v3/chibi_hold', laugh: 'v3/chibi_giggle', sit_tired: 'v3/chibi_sit', sleep_pillow: 'v3/chibi_doze',
-      chibi_lie: 'v3/chibi_doze', chibi_head_shock: 'v3/chibi_jump', back: 'outfits/uniform_back',
+      stand_front: 'h4/c_stand', stand_front2: 'h4/c_stand2', stand_smile: 'h4/c_stand_smile', stand_happy: 'h4/c_stand_happy',
+      pose: 'h4/c_pose', back_side: 'h4/c_turn', walk_1: 'h4/c_walk1', walk_2: 'h4/c_walk2', walk_3: 'h4/c_walk3',
+      cheer: 'h4/c_step', shy: 'h4/c_wave', laugh: 'h4/c_sit_hug', sit_tired: 'h4/c_sit', sleep_pillow: 'h4/c_lie',
+      chibi_lie: 'h4/c_lie', chibi_head_shock: 'h4/c_puzzled', back: 'outfits/uniform_back', love: 'h4/c_love',
     };
-    return MAP[pose] || 'v3/body_u_front';
+    return MAP[pose] || 'h4/c_stand';
   }
   spriteForMood() {
-    const pose = { happy: 'stand_happy', playful: 'stand_smile', teasing: 'pose', shy: 'shy', embarrassed: 'laugh', curious: 'stand_front', tired: 'sit_tired', sad: 'stand_front2', annoyed: 'back_side', romantic: 'v3/chibi_love', jealous: 'back_side', excited: 'cheer' }[this.run.hin.mood] || 'stand_front';
+    const pose = { happy: 'stand_happy', playful: 'stand_smile', teasing: 'pose', shy: 'shy', embarrassed: 'laugh', curious: 'stand_front', tired: 'sit_tired', sad: 'stand_front2', annoyed: 'back_side', romantic: 'love', jealous: 'back_side', excited: 'cheer' }[this.run.hin.mood] || 'stand_front';
     return this.outfit() === 'uniform' ? this.dress(pose) : this.dress('stand_front');
   }
   // Large bust shown behind the dialogue box while she speaks
-  bustFor(faceKey) {
-    const o = this.outfit();
-    if (o !== 'uniform') return 'v3/bust_' + o;
-    if (['v3_angry', 'v3_wink'].includes(faceKey) && this.run.hin.stage >= 2 && this.run.hin.mood !== 'annoyed') return 'v3/bust_cover';
-    if (['v3_heart', 'v3_calm'].includes(faceKey)) return 'v3/bust_cheek';
-    return 'v3/bust_main';
-  }
+  bustFor(faceKey) { return 'h4/f_' + faceKey; }
 
   pickTalk() {
     const run = this.run; const ctx = { loc: run.location };

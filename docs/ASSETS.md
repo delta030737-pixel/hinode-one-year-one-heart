@@ -1,3 +1,7 @@
+## Hinode — character sheet 4 (current)
+
+Faces, stage busts, chibi poses, outfits and emotes now come from sheet 4, cut, cleaned and upscaled ×4 with Real-ESRGAN (anime model), stored as WebP in `assets/characters/hinode/h4/`. 16 expressions, each with a blink frame (`_b2`) and a talking frame (`_t`) where the expression allows. See `tools/sheet4/README.md`. Older folders (v3, sprites, outfits) stay for back views and old saves.
+
 # Asset inspection & extraction report (Phase 0)
 
 ## Supplied references

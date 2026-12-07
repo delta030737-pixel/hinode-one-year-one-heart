@@ -11,16 +11,20 @@ let zoFaces = 0;
 const root = new URL('..', import.meta.url).pathname + 'assets/characters/hinode/';
 const vn = readFileSync(new URL('../src/vn.js', import.meta.url), 'utf8');
 const FACE_FILES = JSON.parse(vn.match(/FACE_FILES = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
-const alias = Object.fromEntries([...vn.matchAll(/(\w+): '(v3_\w+)'/g)].map((m) => [m[1], m[2]]));
+const aliasBlock = vn.slice(vn.indexOf('const FACE_ALIAS = {'), vn.indexOf('};', vn.indexOf('const FACE_ALIAS = {')));
+const alias = Object.fromEntries([...aliasBlock.matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]));
+const FACE_FRAMES = JSON.parse(vn.match(/FACE_FRAMES = (\{[^\n]+\});/)[1].replace(/'/g, '"').replace(/(\w+):/g, '"$1":'));
+const faceFile = (k, fr = '') => root + 'h4/f_' + k + (fr ? '_' + fr : '') + '.webp';
+const spriteFile = (s) => root + (s.includes('/') ? s : 'sprites/' + s) + (s.startsWith('h4/') ? '.webp' : '.png');
 const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
-const poseTargets = [...new Set([...game.matchAll(/'((?:v3|outfits)\/[\w]+)'/g)].map((m) => m[1]))].filter((t) => !t.endsWith('_'));
+const poseTargets = [...new Set([...game.matchAll(/'((?:v3|outfits|h4)\/[\w]+)'/g)].map((m) => m[1]))].filter((t) => !t.endsWith('_'));
 const missing = new Set(); let faces = 0, cgs = 0, shows = 0;
 const walk = (nodes) => { for (const n of nodes || []) {
   if (!n || typeof n !== 'object') continue;
   if (n.z !== undefined) { zoFaces++; const f = n.f || 'neutral'; if (!ZO_FACES.includes(f) || !existsSync(zoRoot + 'busts/' + f + '.png') || !existsSync(zoRoot + 'faces/' + f + '.png')) missing.add('zoface:' + f); }
-  else if (n.f) { faces++; const k = FACE_FILES.includes(n.f) ? n.f : alias[n.f]; if (!k || !existsSync(root + 'faces/' + k + '.png')) missing.add('face:' + n.f); }
+  else if (n.f) { faces++; const k = FACE_FILES.includes(n.f) ? n.f : alias[n.f]; if (!k || !existsSync(faceFile(k))) missing.add('face:' + n.f); }
   if (n.cg) { cgs++; if (!existsSync(root + 'cg/' + n.cg + '.png')) missing.add('cg:' + n.cg); }
-  if (typeof n.show === 'string') { shows++; if (!existsSync(root + (n.show.includes('/') ? n.show : 'sprites/' + n.show) + '.png')) missing.add('sprite:' + n.show); }
+  if (typeof n.show === 'string') { shows++; if (!existsSync(spriteFile(n.show))) missing.add('sprite:' + n.show); }
   for (const k of ['then', 'else', 'lines', 'go']) if (Array.isArray(n[k])) walk(n[k]);
   for (const k of ['pick']) if (Array.isArray(n[k])) n[k].forEach(walk);
   for (const k of ['byStage', 'byMood', 'byQuality']) if (n[k]) Object.values(n[k]).forEach(walk);
@@ -29,9 +33,9 @@ const walk = (nodes) => { for (const n of nodes || []) {
 for (const t of [...TALKS, ...EVENTS, ...ENCOUNTERS, ...Object.values(ENDINGS), ...ZO_EVENTS, ...ZO_TALKS, ...HZ_TALKS]) walk(t.lines);
 for (const m of Object.values(ZO_MOODS)) if (!existsSync(zoRoot + (m.sprite.includes('/') ? m.sprite : 'body/' + m.sprite) + '.png')) missing.add('zosprite:' + m.sprite);
 for (const e of Object.values(ENDINGS)) { if (e.cg && !existsSync(root + 'cg/' + e.cg + '.png')) missing.add('cg:' + e.cg); if (!existsSync(root + 'sprites/' + e.sprite + '.png')) missing.add('sprite:' + e.sprite); }
-for (const m of Object.values(MOODS)) { const k = alias[m.face] || m.face; if (!FACE_FILES.includes(k)) missing.add('moodface:' + m.face); }
-for (const t of poseTargets) if (!existsSync(root + t + '.png')) missing.add('pose:' + t);
-for (const o of ['uniform', 'yukata', 'winter', 'kimono']) { if (!existsSync(root + 'v3/body_' + o + '.png') && o !== 'uniform') missing.add('body:' + o); if (!existsSync(root + 'v3/bust_' + (o === 'uniform' ? 'main' : o) + '.png')) missing.add('bust:' + o); }
-for (const f of FACE_FILES) if (!existsSync(root + 'faces/' + f + '.png')) missing.add('facefile:' + f);
+for (const m of Object.values(MOODS)) { const k = FACE_FILES.includes(m.face) ? m.face : alias[m.face]; if (!FACE_FILES.includes(k)) missing.add('moodface:' + m.face); }
+for (const t of poseTargets) if (!existsSync(spriteFile(t))) missing.add('pose:' + t);
+for (const f of FACE_FILES) { if (!existsSync(faceFile(f))) missing.add('facefile:' + f); for (const fr of FACE_FRAMES[f] || []) if (!existsSync(faceFile(f, fr))) missing.add('faceframe:' + f + '_' + fr); }
+for (const e of ['heart', 'heart_pink', 'heart_small', 'heart_broken', 'question', 'exclaim', 'note', 'notes', 'drop', 'sparkle', 'gloom']) if (!existsSync(root + 'h4/e_' + e + '.png')) missing.add('emote:' + e);
 console.log(`checked ${faces} Hinode face refs, ${zoFaces} Zo lines, ${cgs} CG refs, ${shows} sprite refs, ${poseTargets.length} pose targets`);
 if (missing.size) { console.log('MISSING:', [...missing].join(', ')); process.exit(1); } else console.log('all assets present ✓');

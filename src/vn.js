@@ -6,22 +6,26 @@ import { ZO_EVENT_TITLES } from './content/zo_events.js';
 import { runMinigame } from './minigames.js';
 
 const BASE = 'assets/characters/hinode/';
-// Definitive character sheet (sheet 3): 9 head expressions. Every older expression key maps onto them.
-export const FACE_FILES = ['v3_neutral', 'v3_wink', 'v3_smile', 'v3_open', 'v3_angry', 'v3_calm', 'v3_sleepy', 'v3_gloom', 'v3_heart'];
+// Character sheet 4 (upscaled and cleaned): 16 expressions, each with blink and talk frames (h4/faces.json).
+export const FACE_FILES = ['neutral', 'smile', 'happy', 'laugh', 'wink', 'open', 'curious', 'sad', 'angry', 'shy', 'blush', 'love', 'sleepy', 'gloom', 'giggle', 'tease'];
+// which extra frames exist for each face: b2 = eyes closed (blink), t = mouth moved (talking)
+export const FACE_FRAMES = { neutral: ['b2', 't'], smile: ['b2', 't'], happy: ['b2', 't'], laugh: ['t'], wink: ['t'], open: ['b2', 't'], curious: ['b2', 't'], sad: ['b2', 't'], angry: ['b2', 't'], shy: ['b2', 't'], blush: ['b2', 't'], love: ['t'], sleepy: ['t'], gloom: ['b2', 't'], giggle: ['t'], tease: ['b2', 't'] };
 const FACE_ALIAS = {
-  awkward: 'v3_calm', nervous: 'v3_calm', worried: 'v3_sleepy', thinking: 'v3_open', shocked: 'v3_open', hurt: 'v3_sleepy', conflicted: 'v3_gloom',
-  neutral: 'v3_neutral', smile: 'v3_smile', playful: 'v3_smile', teasing: 'v3_smile', grin: 'v3_smile', tease: 'v3_smile',
-  wink_heart: 'v3_wink', happy: 'v3_wink', excited: 'v3_wink', wink: 'v3_wink',
-  surprised: 'v3_open', curious: 'v3_open', open: 'v3_open',
-  annoyed: 'v3_angry', angry: 'v3_angry', blush: 'v3_angry', embarrassed: 'v3_angry', flustered: 'v3_angry', sulk: 'v3_angry',
-  shy: 'v3_calm', calm: 'v3_calm', tired: 'v3_calm', sleepy: 'v3_calm', doze: 'v3_calm',
-  sad: 'v3_sleepy', teary: 'v3_sleepy', cry: 'v3_sleepy',
-  gloom: 'v3_gloom', jealous: 'v3_gloom',
-  love: 'v3_heart', heart: 'v3_heart', romantic: 'v3_heart',
+  awkward: 'shy', nervous: 'blush', worried: 'sad', thinking: 'curious', shocked: 'open', hurt: 'sad', conflicted: 'gloom',
+  playful: 'tease', teasing: 'tease', grin: 'laugh',
+  wink_heart: 'wink', excited: 'happy',
+  surprised: 'open',
+  annoyed: 'angry', embarrassed: 'blush', flustered: 'blush', sulk: 'angry',
+  calm: 'smile', tired: 'sleepy', doze: 'sleepy',
+  teary: 'sad', cry: 'sad',
+  jealous: 'gloom',
+  heart: 'love', romantic: 'love',
+  // the sheet-3 names still used by older content and saves
+  v3_neutral: 'neutral', v3_wink: 'wink', v3_smile: 'smile', v3_open: 'open', v3_angry: 'angry', v3_calm: 'shy', v3_sleepy: 'sad', v3_gloom: 'gloom', v3_heart: 'love',
 };
 // Text animation follows how Hinode feels in this line (her face first, then her mood).
 const FEEL = {
-  happy: ['happy', 'smile', 'wink', 'wink_heart', 'grin', 'v3_smile', 'v3_wink'],
+  happy: ['happy', 'smile', 'wink', 'wink_heart', 'grin', 'laugh', 'giggle', 'v3_smile', 'v3_wink'],
   playful: ['playful', 'tease', 'teasing'],
   excited: ['excited', 'open'],
   surprised: ['surprised'],
@@ -44,15 +48,16 @@ const FEEL_SPEED = { excited: 1.6, angry: 1.4, surprised: 1.5, playful: 1.2, hap
 
 export function faceKey(f, mood) {
   let key = f || mood || 'neutral';
-  if (!FACE_FILES.includes(key)) key = FACE_ALIAS[key] || FACE_ALIAS[MOODS[key]?.face] || 'v3_neutral';
+  if (!FACE_FILES.includes(key)) { const m = MOODS[key]?.face; key = FACE_ALIAS[key] || (FACE_FILES.includes(m) ? m : FACE_ALIAS[m]) || 'neutral'; }
   return key;
 }
-export function faceUrl(f, mood) { return BASE + 'faces/' + faceKey(f, mood) + '.png'; }
+export function faceUrl(f, mood, frame = '') { return BASE + 'h4/f_' + faceKey(f, mood) + (frame ? '_' + frame : '') + '.webp'; }
+export const faceFrameUrl = (key, frame = '') => BASE + 'h4/f_' + key + (frame ? '_' + frame : '') + '.webp';
 // sprite names may be plain poses ('cheer') or paths into the sheet-2 folders ('outfits/yukata_front')
-export const spriteUrl = (s) => BASE + (s.includes('/') ? s : 'sprites/' + s) + '.png';
-const V3_EMOTE = { heart: 'heart', heart2: 'heart_pink', heart_small: 'heart_pink', question: 'question', exclaim: 'exclaim', note: 'note', note2: 'note', drops: 'drop', anger: 'anger', sparkle: 'sparkle', excite_marks: 'exclaim' };
-const ICONS2 = { heart_broken: 'heart_broken', cloud: 'cloud' };
-export const iconUrl = (i) => BASE + (V3_EMOTE[i] ? 'v3/emote_' + V3_EMOTE[i] : ICONS2[i] ? 'icons2/' + ICONS2[i] : 'icons/' + i) + '.png';
+export const spriteUrl = (s) => BASE + (s.includes('/') ? s : 'sprites/' + s) + (s.startsWith('h4/') ? '.webp' : '.png');
+const H4_EMOTE = { heart: 'heart', heart2: 'heart_pink', heart_small: 'heart_small', heart_broken: 'heart_broken', question: 'question', exclaim: 'exclaim', note: 'note', note2: 'notes', drops: 'drop', sparkle: 'sparkle', excite_marks: 'exclaim', cloud: 'gloom' };
+const V3_EMOTE = { anger: 'anger' };
+export const iconUrl = (i) => BASE + (H4_EMOTE[i] ? 'h4/e_' + H4_EMOTE[i] : V3_EMOTE[i] ? 'v3/emote_' + V3_EMOTE[i] : 'icons/' + i) + '.png';
 export const cgUrl = (c) => BASE + 'cg/' + c + '.png';
 export const uiIconUrl = (i) => BASE + i + '.png';
 const EMOTE_OK = new Set(['sparkle', 'heart', 'heart2', 'heart_broken', 'question', 'exclaim', 'note', 'swirl', 'anger', 'note2', 'cloud', 'zz', 'drops', 'heart_small', 'flower', 'excite_marks']);
@@ -156,12 +161,13 @@ export class VN {
     // dialogue box style: night (evening/night scenes), romantic (tender lines from Hinode), normal
     const k = isH ? faceKey(st.face, run.hin.mood) : null;
     const night = run.slot === 2 || ['festival', 'observatory', 'station_night'].includes(ui.currentBg);
-    const romantic = isH && (k === 'v3_heart' || (run.hin.mood === 'romantic' && run.hin.stage >= 2));
+    const romantic = isH && (k === 'love' || (run.hin.mood === 'romantic' && run.hin.stage >= 2));
     this.box.dataset.skin = romantic ? 'romantic' : night ? 'night' : 'normal';
     this.textEl.classList.toggle('narr', !st.speaker);
-    if (isZ) { this.portrait.src = zoFaceUrl(st.face); ui.setEmote(null); }
+    if (!isH) ui.faces.talk(false);
+    if (isZ) { ui.faces.drop(this.portrait); this.portrait.src = zoFaceUrl(st.face); ui.setEmote(null); }
     else if (isH) {
-      this.portrait.src = faceUrl(st.face, run.hin.mood);
+      ui.faces.set(this.portrait, faceKey(st.face, run.hin.mood));
       ui.showBust(faceKey(st.face, run.hin.mood));
       ui.setEmote(st.emote && EMOTE_OK.has(st.emote) ? st.emote : null);
     } else if (!isZ) { ui.setEmote(null); }
@@ -170,6 +176,7 @@ export class VN {
     return new Promise((resolve) => {
       const text = st.text; let i = 0; this.typingDone = false; this.finishTyping = false; this.nextEl.hidden = true;
       const speed = ui.meta.settings.textSpeed || 35;
+      if (isH) ui.faces.talk(true, FEEL_SPEED[isH ? feelingOf(st.face, run.hin.mood) : 'calm'] || 1);
       const feel = isH ? feelingOf(st.face, run.hin.mood) : isZ ? (ZO_FEEL[zoFace(st.face)] || 'calm') : st.speaker ? 'calm' : 'narr';
       const mult = FEEL_SPEED[feel] || 1;
       const el = this.textEl; el.textContent = ''; el.dataset.feel = feel;
@@ -196,7 +203,7 @@ export class VN {
           const last = chars[i - 1]?.c || ''; const pause = /[.…,!?—]/.test(last) && ['shy', 'sad', 'tired', 'love', 'jealous'].includes(feel) ? 160 : 0;
           this.typeTimer = setTimeout(tick, this.mode.fast ? 8 : Math.max(8, (60 - speed) / mult) + pause); return;
         }
-        this.typingDone = true; this.nextEl.hidden = false;
+        this.typingDone = true; this.nextEl.hidden = false; ui.faces.talk(false);
         this.waiter = resolve;
         if (this.mode.skip) setTimeout(() => this.advance(), 30);
         else if (this.mode.auto) setTimeout(() => { if (this.waiter === resolve) this.advance(); }, ui.meta.settings.autoDelay + text.length * 25);

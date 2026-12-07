@@ -238,8 +238,8 @@ test('Outfits: yukata at festivals, kimono at New Year, winter coat Dec–early 
   const run = createRun({ seed: 'OUT-1' }); const g = new Game(run);
   eq(g.outfit(run.world.festivalDay, 2), 'yukata'); eq(g.outfit(dayOf(7, 7), 2), 'yukata'); eq(g.outfit(dayOf(1, 1), 0), 'kimono');
   eq(g.outfit(dayOf(12, 15), 1), 'winter'); eq(g.outfit(dayOf(5, 12), 1), 'uniform'); eq(g.outfit(dayOf(3, 20), 1), 'uniform');
-  run.day = run.world.festivalDay; run.slot = 2; eq(g.dress('cheer'), 'v3/body_yukata'); eq(g.bustFor('v3_smile'), 'v3/bust_yukata');
-  run.day = dayOf(5, 12); run.slot = 1; eq(g.dress('cheer'), 'v3/chibi_cheer'); eq(g.dress('stand_front'), 'v3/body_u_front'); eq(g.bustFor('v3_smile'), 'v3/bust_main');
+  run.day = run.world.festivalDay; run.slot = 2; eq(g.dress('cheer'), 'h4/c_yukata'); eq(g.bustFor('smile'), 'h4/f_smile');
+  run.day = dayOf(5, 12); run.slot = 1; eq(g.dress('cheer'), 'h4/c_step'); eq(g.dress('stand_front'), 'h4/c_stand'); eq(g.bustFor('smile'), 'h4/f_smile');
 });
 test('School: open Mon–Sat incl. breaks; closed Sundays, holidays, New Year', () => {
   assert(isSchoolOpen(dayOf(4, 1)), 'Apr 1 (Thu, spring break) open'); assert(isSchoolOpen(dayOf(4, 3)), 'Saturday open');
