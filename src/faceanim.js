@@ -1,6 +1,6 @@
 // Hinode's living face: blinking and talking on every image that shows her face
 // (the stage bust, the dialogue portrait and the status card). Frames come from h4/ (see FACE_FRAMES).
-import { FACE_FRAMES, faceFrameUrl } from './vn.js';
+import { FACE_FRAMES, faceFrameUrl, H5_FRAMES, h5Url, h5Expr } from './vn.js';
 
 const cache = new Map();
 function preload(url) { if (!cache.has(url)) { const i = new Image(); i.decoding = 'async'; i.src = url; cache.set(url, i); } }
@@ -12,23 +12,27 @@ export class FaceAnim {
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.scheduleBlink();
   }
-  /** Show face `key` on element `el`, and keep it alive. */
+  /** Show a face on element `el` and keep it alive. `key` is a sheet-4 face key, or a sheet-5 slot { outfit, expr, kind }. */
   set(el, key) {
     if (!el) return;
     this.slots.set(el, key);
-    for (const f of ['', ...(FACE_FRAMES[key] || [])]) preload(faceFrameUrl(key, f));
+    for (const f of ['', ...this.framesOf(key)]) preload(this.url(key, f));
     this.paint(el);
   }
+  /** Hinode in her current outfit: `kind` is 'bust' (stage) or 'face' (portrait). */
+  setHinode(el, faceKey, kind) { this.set(el, { outfit: this.outfit || 'summer-student', expr: h5Expr(faceKey), kind, id: faceKey }); }
+  framesOf(key) { return typeof key === 'string' ? FACE_FRAMES[key] || [] : H5_FRAMES[key.expr] || []; }
+  url(key, f) { return typeof key === 'string' ? faceFrameUrl(key, f) : h5Url(key.outfit, key.expr, key.kind, f); }
   drop(el) { this.slots.delete(el); }
   frameFor(key) {
-    const has = FACE_FRAMES[key] || [];
+    const has = this.framesOf(key);
     if (this.blinking && has.includes('b2')) return 'b2';
     if (this.talking && this.mouth && has.includes('t')) return 't';
     return '';
   }
   paint(el) {
     const key = this.slots.get(el); if (!key) return;
-    const url = faceFrameUrl(key, this.frameFor(key));
+    const url = this.url(key, this.frameFor(key));
     if (!el.src.endsWith(url)) el.src = url;
   }
   paintAll() { for (const el of this.slots.keys()) { if (!el.isConnected) { this.slots.delete(el); continue; } this.paint(el); } }

@@ -6,6 +6,15 @@ import { ZO_EVENT_TITLES } from './content/zo_events.js';
 import { runMinigame } from './minigames.js';
 
 const BASE = 'assets/characters/hinode/';
+// Character sheet 5 (current): 7 outfits x 8 expressions of full-body pixel art, cut into a stage bust, a portrait
+// and a full-body sprite, each with blink (b2) and talk (t) frames — see tools/sheet5 and assets/characters/hinode/h5.
+export const H5_EXPR = ['neutral', 'soft-smile', 'teasing', 'happy', 'worried', 'sad', 'annoyed', 'surprised'];
+export const H5_FRAMES = Object.fromEntries(H5_EXPR.map((e) => [e, e === 'happy' ? ['t'] : ['b2', 't']]));
+// the 16 expression keys the story uses -> the 8 drawn expressions
+const H5_OF = { neutral: 'neutral', smile: 'soft-smile', happy: 'happy', laugh: 'happy', wink: 'happy', open: 'surprised', curious: 'surprised', sad: 'sad', angry: 'annoyed',
+  shy: 'soft-smile', blush: 'worried', love: 'soft-smile', sleepy: 'sad', gloom: 'worried', giggle: 'happy', tease: 'teasing' };
+export const h5Expr = (faceKey) => H5_OF[faceKey] || (H5_EXPR.includes(faceKey) ? faceKey : 'neutral');
+export const h5Url = (outfit, expr, kind, frame = '') => BASE + 'h5/' + outfit + '/' + expr + (frame ? '_' + frame : '') + '_' + kind + '.webp';
 // Character sheet 4 (upscaled and cleaned): 16 expressions, each with blink and talk frames (h4/faces.json).
 export const FACE_FILES = ['neutral', 'smile', 'happy', 'laugh', 'wink', 'open', 'curious', 'sad', 'angry', 'shy', 'blush', 'love', 'sleepy', 'gloom', 'giggle', 'tease'];
 // which extra frames exist for each face: b2 = eyes closed (blink), t = mouth moved (talking)
@@ -51,10 +60,10 @@ export function faceKey(f, mood) {
   if (!FACE_FILES.includes(key)) { const m = MOODS[key]?.face; key = FACE_ALIAS[key] || (FACE_FILES.includes(m) ? m : FACE_ALIAS[m]) || 'neutral'; }
   return key;
 }
-export function faceUrl(f, mood, frame = '') { return BASE + 'h4/f_' + faceKey(f, mood) + (frame ? '_' + frame : '') + '.webp'; }
+export function faceUrl(f, mood, frame = '', outfit = 'summer-student') { return h5Url(outfit, h5Expr(faceKey(f, mood)), 'face', frame); }
 export const faceFrameUrl = (key, frame = '') => BASE + 'h4/f_' + key + (frame ? '_' + frame : '') + '.webp';
 // sprite names may be plain poses ('cheer') or paths into the sheet-2 folders ('outfits/yukata_front')
-export const spriteUrl = (s) => BASE + (s.includes('/') ? s : 'sprites/' + s) + (s.startsWith('h4/') ? '.webp' : '.png');
+export const spriteUrl = (s) => BASE + (s.includes('/') ? s : 'sprites/' + s) + (s.startsWith('h4/') || s.startsWith('h5/') ? '.webp' : '.png');
 const H4_EMOTE = { heart: 'heart', heart2: 'heart_pink', heart_small: 'heart_small', heart_broken: 'heart_broken', question: 'question', exclaim: 'exclaim', note: 'note', note2: 'notes', drops: 'drop', sparkle: 'sparkle', excite_marks: 'exclaim', cloud: 'gloom' };
 const V3_EMOTE = { anger: 'anger' };
 export const iconUrl = (i) => BASE + (H4_EMOTE[i] ? 'h4/e_' + H4_EMOTE[i] : V3_EMOTE[i] ? 'v3/emote_' + V3_EMOTE[i] : 'icons/' + i) + '.png';
@@ -167,7 +176,7 @@ export class VN {
     if (!isH) ui.faces.talk(false);
     if (isZ) { ui.faces.drop(this.portrait); this.portrait.src = zoFaceUrl(st.face); ui.setEmote(null); }
     else if (isH) {
-      ui.faces.set(this.portrait, faceKey(st.face, run.hin.mood));
+      ui.faces.setHinode(this.portrait, faceKey(st.face, run.hin.mood), 'face');
       ui.showBust(faceKey(st.face, run.hin.mood));
       ui.setEmote(st.emote && EMOTE_OK.has(st.emote) ? st.emote : null);
     } else if (!isZ) { ui.setEmote(null); }

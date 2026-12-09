@@ -237,3 +237,12 @@ img[src*="/h4/"] { image-rendering: auto; }
 .vn-portrait img[src*="/h4/"], .hin-face img { object-fit: cover; object-position: 50% 30%; }
 .title-portrait[src*="/h4/"] { animation: h4-breathe 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: reduce) { .bust, .sprite.h4, .title-portrait { animation: none; } }
+
+/* ------------------------------------------------------- character sheet 5 (full-body pixel art, 7 outfits) */
+img[src*="/h5/"] { image-rendering: auto; }
+.sprite.h5 { height: 92%; transform-origin: 50% 100%; animation: h4-breathe 3.6s ease-in-out infinite; }
+.tm-desk .sprite.h5.vn-up { height: 92%; }
+.bust[src*="/h5/"] { height: 96%; }
+.tm-desk .bust[src*="/h5/"] { height: 100%; }
+.vn-portrait img[src*="/h5/"], .hin-face img[src*="/h5/"] { object-fit: cover; object-position: 50% 20%; }
+.title-portrait[src*="/h5/"] { width: auto; height: min(80vh, 660px); align-self: flex-end; animation: h4-breathe 4.6s ease-in-out infinite; transform-origin: 50% 100%; }

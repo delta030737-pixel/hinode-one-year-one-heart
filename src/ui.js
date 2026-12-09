@@ -394,7 +394,7 @@ export class UI {
     if (this.game) name = this.game.dress(name);
     if (vn && !$('#bust').hidden) { return; }
     s.classList.toggle('outfit', name.startsWith('outfits/'));
-    s.classList.toggle('chibi', name.startsWith('v3/chibi_')); s.classList.toggle('h4', name.startsWith('h4/'));
+    s.classList.toggle('chibi', name.startsWith('v3/chibi_')); s.classList.toggle('h4', name.startsWith('h4/')); s.classList.toggle('h5', name.startsWith('h5/'));
     const url = spriteUrl(name);
     if (!s.src.endsWith(url)) { s.src = url; s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); }
     s.hidden = false; s.classList.toggle('vn-up', vn);
@@ -402,7 +402,8 @@ export class UI {
   showBust(faceKey) {
     const b = $('#bust'); if (!this.game || !this.inVN) return;
     const prev = this.faces.slots.get(b);
-    this.faces.set(b, faceKey);
+    this.faces.outfit = this.game.outfitId();
+    this.faces.setHinode(b, faceKey, 'bust');
     if (prev == null || b.hidden) { b.classList.remove('enter'); void b.offsetWidth; b.classList.add('enter'); }
     b.hidden = false; $('#sprite').hidden = true;
   }
@@ -503,7 +504,7 @@ export class UI {
   renderSide() {
     if (!this.game) return;
     const run = this.game.run, h = run.hin, mood = MOODS[h.mood];
-    this.faces.set($('#side-face'), faceKeyOf(null, h.mood));
+    this.faces.outfit = this.game.outfitId(); this.faces.setHinode($('#side-face'), faceKeyOf(null, h.mood), 'face');
     $('.hin-face').style.setProperty('--beat', (1.5 - h.stage * 0.16).toFixed(2) + 's'); $('.hin-face').dataset.stage = h.stage;
     $('#side-mood').innerHTML = `<i style="background:${mood.color}"></i>${mood.name}`;
     $('#side-stage').textContent = STAGES[h.stage].name;
@@ -843,7 +844,7 @@ export class UI {
     const kept = run.promises.filter((p) => p.state === 'kept').length, broken = run.promises.filter((p) => p.state === 'broken').length;
     const gifts = run.memories.filter((m) => m.cat === 'gift').length;
     $('#screen-ending').innerHTML = `<div class="end-wrap">
-      <div class="end-hero pixel-frame"><canvas id="end-bg" width="320" height="180"></canvas>${ed.cg ? `<img class="end-cg" src="${cgUrl(ed.cg)}" alt="">` : `<img src="${spriteUrl(id === 'missed' ? 'outfits/uniform_back' : ({ marriage: 'h4/c_yukata', engaged: 'h4/c_love', dating: 'h4/c_love', first_love: 'h4/c_plush', good_friends: 'h4/c_wave', zo_route: 'h4/c_wave', mutual: 'h4/c_stand_happy' }[id] || 'h4/c_stand'))}" alt="">`}${['zo_route', 'mutual'].includes(id) ? `<img class="end-zo" src="assets/characters/zo/body/${id === 'zo_route' ? 'front' : 'front2'}.png" alt="Zo">` : ''}</div>
+      <div class="end-hero pixel-frame"><canvas id="end-bg" width="320" height="180"></canvas>${ed.cg ? `<img class="end-cg" src="${cgUrl(ed.cg)}" alt="">` : `<img src="${spriteUrl(id === 'missed' ? 'outfits/uniform_back' : ({ marriage: 'h5/new-year-kimono/soft-smile_full', engaged: 'h5/winter-outdoor/happy_full', dating: 'h5/casual-photo-outfit/happy_full', first_love: 'h5/summer-student/soft-smile_full', good_friends: 'h5/casual-uniform/happy_full', zo_route: 'h5/winter-student/soft-smile_full', mutual: 'h5/casual-photo-outfit/teasing_full' }[id] || 'h5/summer-student/neutral_full'))}" alt="">`}${['zo_route', 'mutual'].includes(id) ? `<img class="end-zo" src="assets/characters/zo/body/${id === 'zo_route' ? 'front' : 'front2'}.png" alt="Zo">` : ''}</div>
       <div class="end-title"><div class="sub">${E(lang() === 'en' ? ed.subtitle.toUpperCase() : T(ed.subtitle))}</div><div class="main">${E(ed.title)}</div><div class="muted">${E(run.playerName)} & Hinode · Seed ${E(run.seed)}${run.ngPlus ? ' · NG+' + run.ngPlus : ''}</div></div>
       <div class="end-grid">
         <div class="pixel-frame" style="padding:12px"><h3>Final statistics</h3>${STATS.map((k) => this.meter(STAT_NAMES[k], effStat(run, k), 100, 'var(--pink2)')).join('')}${this.meter('Affection', run.hin.ap, 1000, 'var(--pink2)')}${this.meter('Trust', run.hin.trust, 100, 'var(--sky)')}${this.meter('Understanding', run.hin.understanding, 100, 'var(--gold)')}

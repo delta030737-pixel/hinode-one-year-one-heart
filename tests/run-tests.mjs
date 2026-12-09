@@ -238,8 +238,10 @@ test('Outfits: yukata at festivals, kimono at New Year, winter coat Dec–early 
   const run = createRun({ seed: 'OUT-1' }); const g = new Game(run);
   eq(g.outfit(run.world.festivalDay, 2), 'yukata'); eq(g.outfit(dayOf(7, 7), 2), 'yukata'); eq(g.outfit(dayOf(1, 1), 0), 'kimono');
   eq(g.outfit(dayOf(12, 15), 1), 'winter'); eq(g.outfit(dayOf(5, 12), 1), 'uniform'); eq(g.outfit(dayOf(3, 20), 1), 'uniform');
-  run.day = run.world.festivalDay; run.slot = 2; eq(g.dress('cheer'), 'h4/c_yukata'); eq(g.bustFor('smile'), 'h4/f_smile');
-  run.day = dayOf(5, 12); run.slot = 1; eq(g.dress('cheer'), 'h4/c_step'); eq(g.dress('stand_front'), 'h4/c_stand'); eq(g.bustFor('smile'), 'h4/f_smile');
+  run.day = run.world.festivalDay; run.slot = 2; eq(g.dress('cheer'), 'h5/new-year-kimono/happy_full'); eq(g.bustFor('smile'), 'h5/new-year-kimono/soft-smile_bust');
+  run.day = dayOf(5, 12); run.slot = 1; eq(g.dress('cheer'), 'h5/winter-student/happy_full'); eq(g.dress('stand_front'), 'h5/winter-student/neutral_full'); eq(g.bustFor('smile'), 'h5/winter-student/soft-smile_bust');
+  for (const [m, d, s, want] of [[7, 14, 0, 'summer-student'], [12, 26, 2, 'winter-outdoor'], [1, 2, 1, 'new-year-kimono']]) { run.day = dayOf(m, d); run.slot = s; run.location = 'park'; if (want === 'summer-student') run.location = 'classroom'; eq(g.outfitId(), want); }
+  run.day = dayOf(5, 15); run.slot = 1; run.location = 'gym'; eq(g.outfitId(), 'sport-uniform');
 });
 test('School: open Mon–Sat incl. breaks; closed Sundays, holidays, New Year', () => {
   assert(isSchoolOpen(dayOf(4, 1)), 'Apr 1 (Thu, spring break) open'); assert(isSchoolOpen(dayOf(4, 3)), 'Saturday open');

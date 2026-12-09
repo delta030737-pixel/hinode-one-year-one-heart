@@ -1,4 +1,5 @@
 // Game controller. Pure logic (no DOM). The UI and the automated tests both drive this API.
+import { h5Expr } from './vn.js';
 import { BAL, STATS, STAT_NAMES, PREFS, SLOT_LABELS, MOODS, STAGE_REQ } from './config.js';
 import { streamFor } from './rng.js';
 import { dateOf, season, isSchoolDay, isSchoolOpen, totalDays, fmtDate, holidays, breakName, dayOf } from './calendar.js';
@@ -574,27 +575,37 @@ export class Game {
     if (m === 12 || m === 1 || m === 2 || (m === 3 && d <= 10)) return 'winter';
     return 'uniform';
   }
-  // Translate any pose name used in scripts to the definitive sheet's sprites, dressed for the occasion.
+  // Character sheet 5: which of her seven drawn outfits she wears right now.
+  outfitId(day = this.run.day, slot = this.run.slot, loc = this.run.location) {
+    const o = this.outfit(day, slot); const { m, d } = dateOf(day);
+    if (o === 'kimono' || o === 'yukata') return 'new-year-kimono';
+    const sporty = (loc === 'schoolyard' || loc === 'gym') && slot < 2 || this.run.flags?.sports_day_today === day;
+    if (sporty) return 'sport-uniform';
+    const summer = m >= 6 && m <= 9;
+    const atSchool = LOCATIONS[loc]?.school || (isSchoolDay(day) && slot < 2);
+    if (atSchool) return summer ? 'summer-student' : 'winter-student';
+    if (o === 'winter') return 'winter-outdoor';
+    // after school on a school day she throws her hoodie over the uniform; days off are photo walks
+    if (isSchoolDay(day) && slot === 2) return 'casual-uniform';
+    return 'casual-photo-outfit';
+  }
+  // Translate any pose name used in scripts into a full-body sprite in today's outfit, with a fitting expression.
   dress(pose) {
     if (!pose) return pose;
-    if (pose.startsWith('h4/') || pose.startsWith('v3/') || pose.startsWith('outfits/')) return pose;
-    const o = this.outfit();
-    // character sheet 4: chibi poses; outfits have one sprite each
-    if (o !== 'uniform' && !['sit_tired', 'sleep_pillow', 'chibi_lie'].includes(pose)) return { yukata: 'h4/c_yukata', kimono: 'h4/c_yukata', winter: 'h4/c_hoodie', coat: 'h4/c_hoodie', casual: 'h4/c_casual' }[o] || 'h4/c_hoodie';
-    const MAP = {
-      stand_front: 'h4/c_stand', stand_front2: 'h4/c_stand2', stand_smile: 'h4/c_stand_smile', stand_happy: 'h4/c_stand_happy',
-      pose: 'h4/c_pose', back_side: 'h4/c_turn', walk_1: 'h4/c_walk1', walk_2: 'h4/c_walk2', walk_3: 'h4/c_walk3',
-      cheer: 'h4/c_step', shy: 'h4/c_wave', laugh: 'h4/c_sit_hug', sit_tired: 'h4/c_sit', sleep_pillow: 'h4/c_lie',
-      chibi_lie: 'h4/c_lie', chibi_head_shock: 'h4/c_puzzled', back: 'outfits/uniform_back', love: 'h4/c_love',
+    if (pose.startsWith('h5/') || pose.startsWith('h4/') || pose.startsWith('v3/') || pose.startsWith('outfits/')) return pose;
+    const EXPR = {
+      stand_front: 'neutral', stand_front2: 'sad', stand_smile: 'soft-smile', stand_happy: 'happy', pose: 'teasing',
+      back_side: 'annoyed', walk_1: 'neutral', walk_2: 'neutral', walk_3: 'neutral', cheer: 'happy', shy: 'soft-smile',
+      laugh: 'happy', sit_tired: 'sad', sleep_pillow: 'sad', chibi_lie: 'sad', chibi_head_shock: 'surprised', back: 'neutral', love: 'soft-smile',
     };
-    return MAP[pose] || 'h4/c_stand';
+    return 'h5/' + this.outfitId() + '/' + (EXPR[pose] || 'neutral') + '_full';
   }
   spriteForMood() {
-    const pose = { happy: 'stand_happy', playful: 'stand_smile', teasing: 'pose', shy: 'shy', embarrassed: 'laugh', curious: 'stand_front', tired: 'sit_tired', sad: 'stand_front2', annoyed: 'back_side', romantic: 'love', jealous: 'back_side', excited: 'cheer' }[this.run.hin.mood] || 'stand_front';
-    return this.outfit() === 'uniform' ? this.dress(pose) : this.dress('stand_front');
+    const pose = { happy: 'stand_happy', playful: 'stand_smile', teasing: 'pose', shy: 'shy', embarrassed: 'laugh', curious: 'chibi_head_shock', tired: 'sit_tired', sad: 'stand_front2', annoyed: 'back_side', romantic: 'love', jealous: 'back_side', excited: 'cheer' }[this.run.hin.mood] || 'stand_front';
+    return this.dress(pose);
   }
   // Large bust shown behind the dialogue box while she speaks
-  bustFor(faceKey) { return 'h4/f_' + faceKey; }
+  bustFor(faceKey) { return 'h5/' + this.outfitId() + '/' + h5Expr(faceKey) + '_bust'; }
 
   pickTalk() {
     const run = this.run; const ctx = { loc: run.location };

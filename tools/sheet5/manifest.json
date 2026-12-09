@@ -1,0 +1,651 @@
+{
+  "schema_version": 1,
+  "character": "Hinode",
+  "frame": {
+    "width": 1024,
+    "height": 1536,
+    "format": "RGBA PNG"
+  },
+  "atlas": {
+    "width": 4096,
+    "height": 3072,
+    "columns": 4,
+    "rows": 2
+  },
+  "expression_ids": [
+    "neutral",
+    "soft-smile",
+    "teasing",
+    "happy",
+    "worried",
+    "sad",
+    "annoyed",
+    "surprised"
+  ],
+  "fallback_expression": "neutral",
+  "outfits": [
+    {
+      "id": "summer-student",
+      "name": "Summer Student",
+      "base_expression": "teasing",
+      "atlas": "atlases/summer-student.png",
+      "preview": "previews/summer-student.png",
+      "expressions": {
+        "teasing": {
+          "sprite": "sprites/summer-student/teasing.png",
+          "face_overlay": null,
+          "atlas_rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "neutral": {
+          "sprite": "sprites/summer-student/neutral.png",
+          "face_overlay": "face-layers/summer-student/neutral.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "soft-smile": {
+          "sprite": "sprites/summer-student/soft-smile.png",
+          "face_overlay": "face-layers/summer-student/soft-smile.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "happy": {
+          "sprite": "sprites/summer-student/happy.png",
+          "face_overlay": "face-layers/summer-student/happy.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "worried": {
+          "sprite": "sprites/summer-student/worried.png",
+          "face_overlay": "face-layers/summer-student/worried.png",
+          "atlas_rect": {
+            "x": 0,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "sad": {
+          "sprite": "sprites/summer-student/sad.png",
+          "face_overlay": "face-layers/summer-student/sad.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "annoyed": {
+          "sprite": "sprites/summer-student/annoyed.png",
+          "face_overlay": "face-layers/summer-student/annoyed.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "surprised": {
+          "sprite": "sprites/summer-student/surprised.png",
+          "face_overlay": "face-layers/summer-student/surprised.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        }
+      }
+    },
+    {
+      "id": "winter-student",
+      "name": "Winter Student",
+      "base_expression": "soft-smile",
+      "atlas": "atlases/winter-student.png",
+      "preview": "previews/winter-student.png",
+      "expressions": {
+        "soft-smile": {
+          "sprite": "sprites/winter-student/soft-smile.png",
+          "face_overlay": null,
+          "atlas_rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "neutral": {
+          "sprite": "sprites/winter-student/neutral.png",
+          "face_overlay": "face-layers/winter-student/neutral.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "teasing": {
+          "sprite": "sprites/winter-student/teasing.png",
+          "face_overlay": "face-layers/winter-student/teasing.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "happy": {
+          "sprite": "sprites/winter-student/happy.png",
+          "face_overlay": "face-layers/winter-student/happy.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "worried": {
+          "sprite": "sprites/winter-student/worried.png",
+          "face_overlay": "face-layers/winter-student/worried.png",
+          "atlas_rect": {
+            "x": 0,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "sad": {
+          "sprite": "sprites/winter-student/sad.png",
+          "face_overlay": "face-layers/winter-student/sad.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "annoyed": {
+          "sprite": "sprites/winter-student/annoyed.png",
+          "face_overlay": "face-layers/winter-student/annoyed.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "surprised": {
+          "sprite": "sprites/winter-student/surprised.png",
+          "face_overlay": "face-layers/winter-student/surprised.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        }
+      }
+    },
+    {
+      "id": "casual-uniform",
+      "name": "Casual Uniform",
+      "base_expression": "soft-smile",
+      "atlas": "atlases/casual-uniform.png",
+      "preview": "previews/casual-uniform.png",
+      "expressions": {
+        "soft-smile": {
+          "sprite": "sprites/casual-uniform/soft-smile.png",
+          "face_overlay": null,
+          "atlas_rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "neutral": {
+          "sprite": "sprites/casual-uniform/neutral.png",
+          "face_overlay": "face-layers/casual-uniform/neutral.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "teasing": {
+          "sprite": "sprites/casual-uniform/teasing.png",
+          "face_overlay": "face-layers/casual-uniform/teasing.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "happy": {
+          "sprite": "sprites/casual-uniform/happy.png",
+          "face_overlay": "face-layers/casual-uniform/happy.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "worried": {
+          "sprite": "sprites/casual-uniform/worried.png",
+          "face_overlay": "face-layers/casual-uniform/worried.png",
+          "atlas_rect": {
+            "x": 0,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "sad": {
+          "sprite": "sprites/casual-uniform/sad.png",
+          "face_overlay": "face-layers/casual-uniform/sad.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "annoyed": {
+          "sprite": "sprites/casual-uniform/annoyed.png",
+          "face_overlay": "face-layers/casual-uniform/annoyed.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "surprised": {
+          "sprite": "sprites/casual-uniform/surprised.png",
+          "face_overlay": "face-layers/casual-uniform/surprised.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        }
+      }
+    },
+    {
+      "id": "casual-photo-outfit",
+      "name": "Casual Photo Outfit",
+      "base_expression": "teasing",
+      "atlas": "atlases/casual-photo-outfit.png",
+      "preview": "previews/casual-photo-outfit.png",
+      "expressions": {
+        "teasing": {
+          "sprite": "sprites/casual-photo-outfit/teasing.png",
+          "face_overlay": null,
+          "atlas_rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "neutral": {
+          "sprite": "sprites/casual-photo-outfit/neutral.png",
+          "face_overlay": "face-layers/casual-photo-outfit/neutral.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "soft-smile": {
+          "sprite": "sprites/casual-photo-outfit/soft-smile.png",
+          "face_overlay": "face-layers/casual-photo-outfit/soft-smile.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "happy": {
+          "sprite": "sprites/casual-photo-outfit/happy.png",
+          "face_overlay": "face-layers/casual-photo-outfit/happy.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "worried": {
+          "sprite": "sprites/casual-photo-outfit/worried.png",
+          "face_overlay": "face-layers/casual-photo-outfit/worried.png",
+          "atlas_rect": {
+            "x": 0,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "sad": {
+          "sprite": "sprites/casual-photo-outfit/sad.png",
+          "face_overlay": "face-layers/casual-photo-outfit/sad.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "annoyed": {
+          "sprite": "sprites/casual-photo-outfit/annoyed.png",
+          "face_overlay": "face-layers/casual-photo-outfit/annoyed.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "surprised": {
+          "sprite": "sprites/casual-photo-outfit/surprised.png",
+          "face_overlay": "face-layers/casual-photo-outfit/surprised.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        }
+      }
+    },
+    {
+      "id": "sport-uniform",
+      "name": "Sport Uniform",
+      "base_expression": "teasing",
+      "atlas": "atlases/sport-uniform.png",
+      "preview": "previews/sport-uniform.png",
+      "expressions": {
+        "teasing": {
+          "sprite": "sprites/sport-uniform/teasing.png",
+          "face_overlay": null,
+          "atlas_rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "neutral": {
+          "sprite": "sprites/sport-uniform/neutral.png",
+          "face_overlay": "face-layers/sport-uniform/neutral.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "soft-smile": {
+          "sprite": "sprites/sport-uniform/soft-smile.png",
+          "face_overlay": "face-layers/sport-uniform/soft-smile.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "happy": {
+          "sprite": "sprites/sport-uniform/happy.png",
+          "face_overlay": "face-layers/sport-uniform/happy.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "worried": {
+          "sprite": "sprites/sport-uniform/worried.png",
+          "face_overlay": "face-layers/sport-uniform/worried.png",
+          "atlas_rect": {
+            "x": 0,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "sad": {
+          "sprite": "sprites/sport-uniform/sad.png",
+          "face_overlay": "face-layers/sport-uniform/sad.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "annoyed": {
+          "sprite": "sprites/sport-uniform/annoyed.png",
+          "face_overlay": "face-layers/sport-uniform/annoyed.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "surprised": {
+          "sprite": "sprites/sport-uniform/surprised.png",
+          "face_overlay": "face-layers/sport-uniform/surprised.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        }
+      }
+    },
+    {
+      "id": "new-year-kimono",
+      "name": "New Year Kimono",
+      "base_expression": "teasing",
+      "atlas": "atlases/new-year-kimono.png",
+      "preview": "previews/new-year-kimono.png",
+      "expressions": {
+        "teasing": {
+          "sprite": "sprites/new-year-kimono/teasing.png",
+          "face_overlay": null,
+          "atlas_rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "neutral": {
+          "sprite": "sprites/new-year-kimono/neutral.png",
+          "face_overlay": "face-layers/new-year-kimono/neutral.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "soft-smile": {
+          "sprite": "sprites/new-year-kimono/soft-smile.png",
+          "face_overlay": "face-layers/new-year-kimono/soft-smile.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "happy": {
+          "sprite": "sprites/new-year-kimono/happy.png",
+          "face_overlay": "face-layers/new-year-kimono/happy.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "worried": {
+          "sprite": "sprites/new-year-kimono/worried.png",
+          "face_overlay": "face-layers/new-year-kimono/worried.png",
+          "atlas_rect": {
+            "x": 0,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "sad": {
+          "sprite": "sprites/new-year-kimono/sad.png",
+          "face_overlay": "face-layers/new-year-kimono/sad.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "annoyed": {
+          "sprite": "sprites/new-year-kimono/annoyed.png",
+          "face_overlay": "face-layers/new-year-kimono/annoyed.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "surprised": {
+          "sprite": "sprites/new-year-kimono/surprised.png",
+          "face_overlay": "face-layers/new-year-kimono/surprised.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        }
+      }
+    },
+    {
+      "id": "winter-outdoor",
+      "name": "Winter Outdoor",
+      "base_expression": "teasing",
+      "atlas": "atlases/winter-outdoor.png",
+      "preview": "previews/winter-outdoor.png",
+      "expressions": {
+        "teasing": {
+          "sprite": "sprites/winter-outdoor/teasing.png",
+          "face_overlay": null,
+          "atlas_rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "neutral": {
+          "sprite": "sprites/winter-outdoor/neutral.png",
+          "face_overlay": "face-layers/winter-outdoor/neutral.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "soft-smile": {
+          "sprite": "sprites/winter-outdoor/soft-smile.png",
+          "face_overlay": "face-layers/winter-outdoor/soft-smile.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "happy": {
+          "sprite": "sprites/winter-outdoor/happy.png",
+          "face_overlay": "face-layers/winter-outdoor/happy.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 0,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "worried": {
+          "sprite": "sprites/winter-outdoor/worried.png",
+          "face_overlay": "face-layers/winter-outdoor/worried.png",
+          "atlas_rect": {
+            "x": 0,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "sad": {
+          "sprite": "sprites/winter-outdoor/sad.png",
+          "face_overlay": "face-layers/winter-outdoor/sad.png",
+          "atlas_rect": {
+            "x": 1024,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "annoyed": {
+          "sprite": "sprites/winter-outdoor/annoyed.png",
+          "face_overlay": "face-layers/winter-outdoor/annoyed.png",
+          "atlas_rect": {
+            "x": 2048,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        },
+        "surprised": {
+          "sprite": "sprites/winter-outdoor/surprised.png",
+          "face_overlay": "face-layers/winter-outdoor/surprised.png",
+          "atlas_rect": {
+            "x": 3072,
+            "y": 1536,
+            "width": 1024,
+            "height": 1536
+          }
+        }
+      }
+    }
+  ]
+}

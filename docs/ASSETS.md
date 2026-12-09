@@ -1,4 +1,8 @@
-## Hinode — character sheet 4 (current)
+## Hinode — character sheet 5 (current)
+
+7 outfits × 8 expressions of full-body pixel art, cut into full-body, bust and portrait images with blink and talk frames in `assets/characters/hinode/h5/`. See `tools/sheet5/README.md`. Sheet 4 now only supplies the emote icons (`h4/e_*`).
+
+## Hinode — character sheet 4 (previous)
 
 Faces, stage busts, chibi poses, outfits and emotes now come from sheet 4, cut, cleaned and upscaled ×4 with Real-ESRGAN (anime model), stored as WebP in `assets/characters/hinode/h4/`. 16 expressions, each with a blink frame (`_b2`) and a talking frame (`_t`) where the expression allows. See `tools/sheet4/README.md`. Older folders (v3, sprites, outfits) stay for back views and old saves.
 
