@@ -607,7 +607,7 @@ export class UI {
   calendarMarks() {
     const run = this.game.run; const marks = {};
     const add = (d, label, cls = '') => { (marks[d] = marks[d] || []).push({ label, cls }); };
-    const pub = [[dayOf(4, 4), 'Hanami'], [dayOf(4, 8), 'School starts'], [dayOf(7, 1), 'Exams'], [dayOf(7, 7), 'Tanabata'], [dayOf(7, 20), 'Summer break'], [run.world.festivalDay, 'Summer Festival'], [dayOf(9, 1), 'Term 2'], [nthWeekday(10, 1, 6), 'Sports Day'], [nthWeekday(11, 1, 6), 'Culture Fest'], [dayOf(12, 1), 'Exams'], [dayOf(12, 24), 'Christmas Eve'], [dayOf(2, 14), "Valentine's"], [dayOf(3, 1), 'Graduation'], [dayOf(3, 14), 'White Day'], [dayOf(3, 31), 'The last day']];
+    const pub = [[dayOf(4, 4), 'Hanami'], [dayOf(4, 8), 'School starts'], [dayOf(6, 21), 'Study week'], [dayOf(7, 1), 'Exams'], [dayOf(7, 6), 'Exam results'], [dayOf(7, 7), 'Tanabata'], [dayOf(7, 20), 'Summer break'], [run.world.festivalDay, 'Summer Festival'], [dayOf(8, 28), 'Homework panic'], [dayOf(9, 1), 'Term 2'], [nthWeekday(10, 1, 6), 'Sports Day'], [nthWeekday(11, 1, 6) - 7, 'Festival prep'], [nthWeekday(11, 1, 6), 'Culture Fest'], [dayOf(11, 21), 'Study week'], [dayOf(12, 1), 'Exams'], [dayOf(12, 6), 'Exam results'], [dayOf(12, 24), 'Christmas Eve'], [dayOf(12, 25), 'Christmas party'], [dayOf(12, 31), "New Year's Eve"], [dayOf(2, 14), "Valentine's"], [dayOf(3, 1), 'Graduation'], [dayOf(3, 14), 'White Day'], [dayOf(3, 31), 'The last day']];
     if (run.world.autumnFest) pub.push([run.world.autumnFest, 'Autumn Festival']);
     if (run.flags.knows_dream) { pub.push([dayOf(2, 9), "Hinode's exam"]); }
     for (const [d, l] of pub) add(d, l);

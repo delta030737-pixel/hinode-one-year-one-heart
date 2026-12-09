@@ -106,6 +106,7 @@ export function fmt(run, text) {
   if (!text) return '';
   const th = lang() === 'th';
   return T(text)
+    .replace(/\{f:(\w+)\}/g, (_, k) => String(run.flags[k] ?? '?'))
     .replace(/\{p\}/g, run.playerName)
     .replace(/\{jr\}/g, th ? 'รุ่นน้อง' : 'junior')
     .replace(/\{JR\}/g, th ? 'รุ่นน้อง' : 'Junior')

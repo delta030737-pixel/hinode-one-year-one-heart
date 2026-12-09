@@ -2,7 +2,7 @@
 import { playYear, playScene } from './bot.mjs';
 import { Game } from '../src/game.js';
 import { createRun } from '../src/state.js';
-import { totalDays, dateOf, dayOf, isLeap, monthLength, isSchoolDay, isSchoolOpen, holidays, season } from '../src/calendar.js';
+import { totalDays, dateOf, dayOf, isLeap, monthLength, isSchoolDay, isSchoolOpen, holidays, season, nthWeekday } from '../src/calendar.js';
 import { generateWorld, newMeta, recordRun, buyUnlock, dailyOpportunities } from '../src/roguelite.js';
 import { weatherFor } from '../src/weather.js';
 import { hinodeLocation } from '../src/schedule.js';
@@ -12,6 +12,7 @@ import { addMemory, makePromise, checkPromises } from '../src/memory.js';
 import { endingFor, MARRIAGE_VARIANTS } from '../src/content/endings.js';
 import { Scene } from '../src/dialogue.js';
 import { TALKS } from '../src/content/talks.js';
+import { SCHOOL_EVENTS, examRank } from '../src/content/school_events.js';
 import { EVENTS } from '../src/content/events.js';
 import { ENDINGS, determineEnding } from '../src/content/endings.js';
 import { serialize, deserialize, validateRun } from '../src/save.js';
@@ -262,7 +263,10 @@ test('Milestones: once every requirement is met, the stage scene happens the nex
   Game.prototype.completeSlot = function () { const r = this.run; const to = r.hin.stage + 1; const before = r.day;
     if (to <= 5 && stageCheck(r, to).ok && t.ready[to] == null) t.ready[to] = r.day;
     const res = orig.call(this); if (r.hin.stage > (t.last || 1)) { t.up[r.hin.stage] = before; t.last = r.hin.stage; } return res; };
-  try { playYear({ seed: 'MS-NEXTDAY', policy: 'thoughtful' }); } finally { Game.prototype.completeSlot = orig; }
+  // also sample at the start of each slot: a time-only requirement can become true at midnight
+  const origBegin = Game.prototype.beginSlot;
+  Game.prototype.beginSlot = function (...a) { const r = this.run; const to = r.hin.stage + 1; if (to <= 5 && stageCheck(r, to).ok && t.ready[to] == null) t.ready[to] = r.day; return origBegin.apply(this, a); };
+  try { playYear({ seed: 'MS-NEXTDAY', policy: 'thoughtful' }); } finally { Game.prototype.completeSlot = orig; Game.prototype.beginSlot = origBegin; }
   for (const st of [2, 3, 4, 5]) { assert(t.up[st] != null, 'reached stage ' + st); assert(t.up[st] - t.ready[st] <= 1, `stage ${st}: ready day ${t.ready[st]}, happened day ${t.up[st]}`); }
 });
 test('Milestones: booked scene finds the player wherever they are', () => {
@@ -427,6 +431,20 @@ test('Zo: interactions work through the game API', () => {
   for (const id of ['z_observe', 'z_hinode', 'z_talk']) { const r = g.perform(id); assert(r.ok, id + ' ' + r.reason); if (r.scene) playScene(g, r.scene, { choice: 'random' }, { next: () => 0.3, chance: () => true }); }
   assert(run.zo.playerTalks === 1 && g.perform('z_hinode').ok === false, 'once a day');
 });
+test('School events: exams rank by INT and study, festival bonfire, Christmas party and New Year call happen on their days', () => {
+  const lo = createRun({ seed: 'EX-1' }); const hi = createRun({ seed: 'EX-1' });
+  hi.stats.int = 80; hi.flags.exam_study_1 = 1; hi.flags.exam_cram_1 = 1;
+  const a = examRank(lo, 1), b = examRank(hi, 1);
+  assert(b < a, `studying helps: ${b} vs ${a}`); assert(b <= 10, 'a top student makes the top ten: ' + b); assert(a >= 1 && a <= 240, 'rank in range');
+  const at = (day, slot, phase = 'slot_start', setup) => { const run = createRun({ seed: 'EX-2' }); const g = new Game(run); run.day = day; run.slot = slot; run.hin.met = 10; run.hin.ap = 200; if (setup) setup(run); return g.findEvent(phase, { loc: 'home' })?.id; };
+  eq(at(dayOf(7, 1), 0), 'exam_day_1'); eq(at(dayOf(12, 6), 0), 'exam_results_2');
+  eq(at(nthWeekday(11, 1, 6), 0), 'fest_booth'); eq(at(nthWeekday(11, 1, 6), 2), 'bonfire');
+  eq(at(dayOf(12, 25), 1), 'xmas_party'); eq(at(dayOf(12, 31), 0, 'day_end', (r) => { r.flags.has_number = 1; }), 'nye_call');
+  // the rank shows up in the scene text
+  const run = createRun({ seed: 'EX-3' }); const g = new Game(run); run.day = dayOf(7, 6); run.slot = 0; run.flags.exam_rank_1 = 7;
+  const sc = g.makeScene(g.eventScene(g.findEvent('slot_start', { loc: 'home' }))); let txt = ''; for (let i = 0; i < 40; i++) { const st = sc.next(); if (st.type === 'end') break; if (st.type === 'choice') { sc.choose(0); continue; } txt += ' ' + (st.text || ''); }
+  assert(txt.includes('rank 7 of 240'), 'rank in text: ' + txt.slice(0, 200)); assert(/Top ten/.test(txt), 'top-ten reaction');
+});
 test('Monologue: a thought for every day, slot and place, and it never changes the run', () => {
   const run = createRun({ seed: 'MONO-1' }); const g = new Game(run); const before = JSON.stringify(run); let n = 0;
   for (let d = 0; d < totalDays(); d += 7) for (let s = 0; s < 3; s++) for (const loc of Object.keys(LOCATIONS)) {
@@ -449,7 +467,7 @@ test('Thai: every line of story, every activity, item and place has a translatio
       if (Array.isArray(o)) { for (const x of o) walk(x, typeof x === 'string' && ['lines', 'then', 'else', '#'].includes(k) ? '#' : k); return; }
       for (const [kk, v] of Object.entries(o)) walk(v, kk);
     };
-    walk([TALKS, EVENTS, ZE2, ZO_TALKS, HZ_TALKS, ENDINGS, MARRIAGE_VARIANTS, ACTIVITIES, ITEMS, LOCATIONS], 'root');
+    walk([TALKS, EVENTS, SCHOOL_EVENTS, ZE2, ZO_TALKS, HZ_TALKS, ENDINGS, MARRIAGE_VARIANTS, ACTIVITIES, ITEMS, LOCATIONS], 'root');
     if (miss.size) throw new Error(`${miss.size} of ${n} untranslated, e.g. "${[...miss][0]}"`);
     if (n < 1700) throw new Error('walker found too little text: ' + n);
   } finally { useDict('en', []); }

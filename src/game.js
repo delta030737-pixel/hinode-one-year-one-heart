@@ -19,10 +19,11 @@ import { EVENTS, ENCOUNTERS } from './content/events.js';
 import { ENDINGS, determineEnding, endingFor, topStat, MARRIAGE_VARIANTS } from './content/endings.js';
 import { dailyOpportunities, OPPORTUNITIES } from './roguelite.js';
 import { writeDiary } from './diary.js';
+import { SCHOOL_EVENTS } from './content/school_events.js';
 import { ZO_EVENTS, ZO_TALKS, HZ_TALKS } from './content/zo_events.js';
 import { ensureZo, zoLocation, zoAt, zoSlotTick, zoDayEnd, changeZo, zoMemory, ZO_MOODS, zoImpression, zoStatus, rivalryLabel } from './zo.js';
 
-const ALL_EVENTS = [...EVENTS, ...ZO_EVENTS];
+const ALL_EVENTS = [...EVENTS, ...SCHOOL_EVENTS, ...ZO_EVENTS];
 const ALL_TALKS = [...TALKS, ...HZ_TALKS];
 
 const SHORT_SLOT = ['Morning', 'Afternoon', 'After School'];
