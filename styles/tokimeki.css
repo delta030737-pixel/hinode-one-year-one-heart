@@ -246,3 +246,30 @@ img[src*="/h5/"] { image-rendering: auto; }
 .tm-desk .bust[src*="/h5/"] { height: 100%; }
 .vn-portrait img[src*="/h5/"], .hin-face img[src*="/h5/"] { object-fit: cover; object-position: 50% 20%; }
 .title-portrait[src*="/h5/"] { width: auto; height: min(80vh, 660px); align-self: flex-end; animation: h4-breathe 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
+
+/* ---- result card: exam scores, race results, date impressions (TokiMemo-style board) */
+.result-card { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(42, 21, 48, .45); opacity: 0; transition: opacity .25s; cursor: pointer; }
+.result-card.in { opacity: 1; }
+.rc-box { width: min(440px, 88%); background: var(--tm-board); color: #fff3f8; border: 3px solid var(--tm-wood-hi); box-shadow: 0 0 0 3px var(--tm-wood-lo), 0 10px 30px rgba(0,0,0,.45);
+  border-radius: 6px; padding: 12px 16px 10px; transform: translateY(12px) scale(.96); transition: transform .3s cubic-bezier(.2,1.4,.4,1); }
+.result-card.in .rc-box { transform: none; }
+.rc-title { margin: -12px -16px 8px; padding: 7px 14px; background: linear-gradient(#ff9ec4, #e86a9c); color: #fff; font-weight: 700; letter-spacing: 2px; text-align: center; text-shadow: 0 2px 0 #a8416d; border-bottom: 3px solid var(--tm-wood-lo); }
+.rc-sub { text-align: center; color: var(--tm-gold); font-size: 13px; margin-bottom: 8px; }
+.rc-row { display: grid; grid-template-columns: 9.5em 1fr 3.4em; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; }
+.rc-l { color: #ffd6e7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-bar { height: 10px; background: var(--tm-cell); border: 1px solid #6b3d63; border-radius: 3px; overflow: hidden; }
+.rc-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff8ab8, var(--tm-gold)); animation: rc-fill .8s .15s ease-out forwards; }
+.rc-row.neg .rc-bar i { background: linear-gradient(90deg, #6aa3ff, #9a8cff); }
+.rc-row.neg .rc-v { color: #9cc0ff; }
+@keyframes rc-fill { to { width: var(--w); } }
+.rc-v { text-align: right; color: var(--tm-num); font-variant-numeric: tabular-nums; }
+.rc-total { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 7px; border-top: 2px dashed #6b3d63; font-size: 16px; }
+.rc-total b { color: var(--tm-gold); font-size: 20px; }
+.rc-hearts { text-align: center; font-size: 26px; letter-spacing: 6px; margin: 6px 0 0; }
+.rc-hearts span { color: #5a3555; display: inline-block; }
+.rc-hearts span.on { color: #ff6fa8; animation: rc-pop .35s var(--d) both; text-shadow: 0 0 8px rgba(255,111,168,.7); }
+@keyframes rc-pop { from { transform: scale(0); } 70% { transform: scale(1.35); } to { transform: scale(1); } }
+.rc-verdict { text-align: center; margin-top: 4px; color: #fff; font-weight: 600; }
+.rc-next { text-align: right; font-size: 12px; color: #d9a9c2; margin-top: 6px; animation: rc-blink 1.1s steps(2) infinite; }
+@keyframes rc-blink { 50% { opacity: .35; } }
+@media (max-width: 700px) { .rc-row { grid-template-columns: 7.5em 1fr 3em; font-size: 13px; } }

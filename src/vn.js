@@ -126,6 +126,7 @@ export class VN {
       if (st.type === 'cg') { await ui.showCG(st.cg); continue; }
       if (st.type === 'sfx') { ui.audio.sfx(st.sfx); continue; }
       if (st.type === 'music') { if (st.music) ui.audio.music(st.music); continue; }
+      if (st.type === 'card') { await ui.showCard(st.card, this.mode.skip); continue; }
       if (st.type === 'minigame') {
         this.el.hidden = true;
         const res = await runMinigame(document.getElementById('minigame'), st.game, { ...st.opts, seed: run.seed + run.day + run.slot }, ui.audio);

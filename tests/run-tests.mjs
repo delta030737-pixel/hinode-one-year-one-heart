@@ -13,6 +13,8 @@ import { endingFor, MARRIAGE_VARIANTS } from '../src/content/endings.js';
 import { Scene } from '../src/dialogue.js';
 import { TALKS } from '../src/content/talks.js';
 import { SCHOOL_EVENTS, examRank } from '../src/content/school_events.js';
+import { SPOTS, spotById, nextFreeDay, acceptScore, ACCEPT_AT, NUMBER_EVENT, inviteChoice } from '../src/content/dates.js';
+import { HOOKS } from '../src/dialogue.js';
 import { EVENTS } from '../src/content/events.js';
 import { ENDINGS, determineEnding } from '../src/content/endings.js';
 import { serialize, deserialize, validateRun } from '../src/save.js';
@@ -445,6 +447,35 @@ test('School events: exams rank by INT and study, festival bonfire, Christmas pa
   const sc = g.makeScene(g.eventScene(g.findEvent('slot_start', { loc: 'home' }))); let txt = ''; for (let i = 0; i < 40; i++) { const st = sc.next(); if (st.type === 'end') break; if (st.type === 'choice') { sc.choose(0); continue; } txt += ' ' + (st.text || ''); }
   assert(txt.includes('rank 7 of 240'), 'rank in text: ' + txt.slice(0, 200)); assert(/Top ten/.test(txt), 'top-ten reaction');
 });
+test('Dates (TokiMemo loop): phone invite, she can decline, the date happens at the spot and ends with a result card', () => {
+  const run = createRun({ seed: 'DATE-1' }); const g = new Game(run);
+  run.day = dayOf(5, 12); run.slot = 2; run.location = 'home'; run.flags.has_number = 1; run.money = 20000;
+  // a stranger-level relationship is turned down, a close one is accepted
+  Object.assign(run.hin, { stage: 1, ap: 40, trust: 5 }); const cafe = spotById('cafe'); const day = nextFreeDay(run);
+  assert(day && day > run.day, 'a day off this week'); assert(acceptScore(run, cafe, day) < ACCEPT_AT, 'early on she declines');
+  Object.assign(run.hin, { stage: 2, ap: 260, trust: 50, mood: 'happy' }); assert(acceptScore(run, cafe, day) >= ACCEPT_AT, 'close friends: yes');
+  // play the phone call: invite → café
+  const res = g.perform('phone'); assert(res.ok && res.scene, 'phone call ' + res.reason);
+  const sc = g.makeScene(res.scene); let picked = 0;
+  for (let i = 0; i < 60; i++) { const st = sc.next(); if (st.type === 'end') break;
+    if (st.type === 'choice') { const ask = st.options.findIndex((o) => /Ask her out/.test(o.text)); const cafeI = st.options.findIndex((o) => /Hoshizora/.test(o.text));
+      sc.choose(ask >= 0 && !picked ? (picked = 1, ask) : cafeI >= 0 ? cafeI : 0); } }
+  const p = run.promises.find((x) => x.id === 'date' && x.state === 'open'); assert(p, 'date booked'); eq(p.loc, 'cafe'); eq(p.day, day);
+  // the day comes: arriving at the café starts the date, which ends with a scored card and keeps the promise
+  run.day = p.day; run.slot = p.slot; const ev = g.findEvent('arrive', { loc: 'cafe' }); eq(ev?.id, 'date_spot');
+  const ds = g.makeScene(g.eventScene(ev)); let card = null; const ap0 = run.hin.ap;
+  for (let i = 0; i < 80; i++) { const st = ds.next(); if (st.type === 'end') break; if (st.type === 'card') card = st.card; if (st.type === 'choice') ds.choose(0); }
+  assert(card && card.title === 'Date Result' && card.hearts >= 0 && card.hearts <= 5, 'result card'); assert(p.state === 'kept', 'promise kept'); assert(run.hin.ap > ap0, 'affection gained');
+  assert(!g.findEvent('arrive', { loc: 'cafe' }) || g.findEvent('arrive', { loc: 'cafe' }).id !== 'date_spot', 'no second date without a new invite');
+});
+test('Sports Day and the culture festival are decided by your stats', () => {
+  const play = (fit, ev) => { const run = createRun({ seed: 'SPORT-1' }); const g = new Game(run); run.day = nthWeekday(10, 1, 6); run.slot = 0; run.stats.fit = fit; run.stats.con = fit;
+    const sc = g.makeScene(g.eventScene(g.findEvent('slot_start', { loc: 'home' }))); let card;
+    for (let i = 0; i < 60; i++) { const st = sc.next(); if (st.type === 'end') break; if (st.type === 'card') card = st.card; if (st.type === 'choice') sc.choose(st.options.findIndex((o) => o.text.includes(ev)) >= 0 ? st.options.findIndex((o) => o.text.includes(ev)) : 0); }
+    return { place: run.flags.sports_place, card }; };
+  const fast = play(95, 'sprint'), slow = play(5, 'sprint');
+  assert(fast.place < slow.place, `fit runs faster: ${fast.place} vs ${slow.place}`); eq(fast.card.title, 'Sports Day');
+});
 test('Monologue: a thought for every day, slot and place, and it never changes the run', () => {
   const run = createRun({ seed: 'MONO-1' }); const g = new Game(run); const before = JSON.stringify(run); let n = 0;
   for (let d = 0; d < totalDays(); d += 7) for (let s = 0; s < 3; s++) for (const loc of Object.keys(LOCATIONS)) {
@@ -467,7 +498,10 @@ test('Thai: every line of story, every activity, item and place has a translatio
       if (Array.isArray(o)) { for (const x of o) walk(x, typeof x === 'string' && ['lines', 'then', 'else', '#'].includes(k) ? '#' : k); return; }
       for (const [kk, v] of Object.entries(o)) walk(v, kk);
     };
-    walk([TALKS, EVENTS, SCHOOL_EVENTS, ZE2, ZO_TALKS, HZ_TALKS, ENDINGS, MARRIAGE_VARIANTS, ACTIVITIES, ITEMS, LOCATIONS], 'root');
+    const dr = createRun({ seed: 'TH-DATE' }); dr.day = dayOf(5, 12); dr.flags.has_number = 1; dr.meta.observatory = 1;
+    const gen = []; for (const m of [4, 7, 10, 12, 5]) { dr.day = dayOf(m, 12); const c = inviteChoice(dr); if (c) gen.push(c); }
+    for (const sp of SPOTS) { dr.flags.date_spot = sp.id; gen.push(HOOKS.date_spot({ run: dr })); }
+    walk([TALKS, EVENTS, SCHOOL_EVENTS, SPOTS, NUMBER_EVENT, gen, ZE2, ZO_TALKS, HZ_TALKS, ENDINGS, MARRIAGE_VARIANTS, ACTIVITIES, ITEMS, LOCATIONS], 'root');
     if (miss.size) throw new Error(`${miss.size} of ${n} untranslated, e.g. "${[...miss][0]}"`);
     if (n < 1700) throw new Error('walker found too little text: ' + n);
   } finally { useDict('en', []); }

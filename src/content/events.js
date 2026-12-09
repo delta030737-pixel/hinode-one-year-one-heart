@@ -225,24 +225,6 @@ export const EVENTS = [
     { fx: { flag: 'knows_birthday', mem: { id: 'birthday_reveal', cat: 'talk', title: 'January first', text: 'Her birthday is New Year\'s Day. Hinode means "sunrise". Nobody ever remembers.', weight: 4 } } },
   ] },
 
-  { id: 'sports_day', phase: 'slot_start', day: nthWeekday(10, 1, 6), slot: 0, prio: 70, bg: 'schoolyard', lines: [
-    { bg: 'schoolyard' },
-    N('Sports Day. The whole school is out on the field. You\'re running anchor in the class relay.'),
-    { show: 'cheer' },
-    H('{JR}! If you lose, you\'re buying me lunch for a week!', 'excited', 'exclaim'),
-    { if: { stat: { fit: 40 } }, then: [
-      N('You take the baton in third place. Your legs burn. You pass one runner. Then another. The tape breaks against your chest.'),
-      H('YOU DID IT! That\'s my junior! — I mean, that\'s a junior! A junior I know!', 'wink_heart', 'excite_marks'),
-      { fx: { ap: 18, rep: 8, stat: { con: 3 }, mem: { id: 'relay_win', cat: 'moment', title: 'Sports Day anchor', text: 'You won the relay. She screamed "That\'s my junior!" in front of the whole school.', weight: 4, album: true, face: 'excited' } } },
-    ], else: [
-      N('You give it everything. It is not enough. You finish fourth, wheezing.'),
-      H('Ahaha! You were so red! ...You did your best, though. I saw.', 'neutral'),
-      { fx: { ap: 6, rep: 2, mem: { id: 'relay_lose', cat: 'moment', title: 'Sports Day', text: 'You came fourth in the relay. She said she saw you give it your all.', weight: 2 } } },
-    ] },
-    { show: null },
-    { fx: { met: true } },
-  ] },
-
   { id: 'culture_fest', phase: 'slot_start', day: nthWeekday(11, 1, 6), slot: 1, prio: 70, bg: 'clubroom', lines: [
     { bg: 'clubroom' },
     N('Cultural festival. The photo club exhibit is in the old art room.'),

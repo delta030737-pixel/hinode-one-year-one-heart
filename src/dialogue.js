@@ -165,6 +165,7 @@ export class Scene {
     if (n.cg !== undefined) return { type: 'cg', cg: n.cg };
     if (n.sfx) return { type: 'sfx', sfx: n.sfx };
     if (n.music !== undefined) return { type: 'music', music: n.music };
+    if (n.card) return { type: 'card', card: typeof n.card === 'function' ? n.card(run) : n.card };
     if (n.minigame) return { type: 'minigame', game: n.minigame, opts: n.opts || {} };
     if (n.choice) {
       const options = n.choice.filter((o) => !o.when || check(run, o.when, this.ctx)).map((o) => {

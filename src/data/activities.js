@@ -8,7 +8,7 @@ export const ACTIVITIES = [
   { id: 'workout_home', loc: 'home', name: 'Home Workout',   desc: 'Push-ups, sit-ups, regret.', energy: 15, stats: { fit: 2, con: 1 }, mood: -1, tag: 'exercise' },
   { id: 'guitar',       loc: 'home', name: 'Practise Guitar',desc: 'Your old acoustic, slightly out of tune.', energy: 10, stats: { cre: 3 }, mood: 2, tag: 'art' },
   { id: 'groom',        loc: 'home', name: 'Improve Appearance', desc: 'Skincare, hair, ironing your shirt.', energy: 6, stats: { cha: 2 }, mood: 2, tag: 'groom' },
-  { id: 'phone',        loc: 'home', name: 'Call Hinode',    desc: 'Hear her voice before bed.', energy: 3, slots: [2], req: { stageMin: 2 }, special: 'phone', tag: 'hinode' },
+  { id: 'phone',        loc: 'home', name: 'Call Hinode',    desc: 'Hear her voice before bed.', energy: 3, slots: [2], req: { stageMin: 1 }, special: 'phone', tag: 'hinode' },
 
   // ---- Classroom (school days)
   { id: 'class_focus', classDay: true,  loc: 'classroom', name: 'Focus in Class', desc: 'Take careful notes.', energy: 10, stats: { int: 3 }, tag: 'school' },

@@ -24,6 +24,16 @@ export function examRank(run, term) {
   const p = Math.max(0, Math.min(1, (score - 8) / 82));
   return Math.max(1, Math.min(240, Math.round(240 * Math.pow(1 - p, 1.35)) || 1));
 }
+const SUBJ = ['Japanese', 'Maths', 'English', 'Science', 'Social Studies'];
+export function examCard(run, term) {
+  const rank = run.flags['exam_rank_' + term] || examRank(run, term);
+  const r = streamFor(run.seed, 'subjects', term);
+  const avg = 97 - (rank - 1) * 0.3;
+  const sc = SUBJ.map(() => Math.max(4, Math.min(100, Math.round(avg + r.next() * 16 - 8))));
+  const total = sc.reduce((a, b) => a + b, 0);
+  return { title: 'Exam Results', sub: term === 1 ? 'Term 1 finals' : 'Term 2 finals', rows: SUBJ.map((label, i) => ({ label, value: sc[i], max: 100 })),
+    total: { label: 'Class rank', show: ['{0} of {1}', rank, 240] }, verdict: ['Total {0} / 500', total] };
+}
 const tier = (term, lo, hi) => (run) => { const k = run.flags['exam_rank_' + term]; return k >= lo && k <= hi; };
 
 const examEvents = EXAMS.flatMap(({ term, day, results, studyFrom }) => [
@@ -61,6 +71,7 @@ const examEvents = EXAMS.flatMap(({ term, day, results, studyFrom }) => [
     { fx: { call: (run) => { if (!run.flags['exam_rank_' + term]) run.flags['exam_rank_' + term] = examRank(run, term); } } },
     N('Exam results are posted in the entrance hall. A crowd of second-years presses against the board.'),
     N('You find your name: rank {f:exam_rank_' + term + '} of 240.'),
+    { card: (run) => examCard(run, term) },
     { if: { fn: tier(term, 1, 10) }, then: [
       N('People are whispering your name. Somebody takes a photo of the board.'),
       { show: 'stand_happy' },
@@ -131,8 +142,14 @@ const festEvents = [
       N('The instant photo develops slowly in her hands: the two of you, both blinking. She keeps it anyway.'),
       { fx: { mem: { id: 'fest_photo', cat: 'moment', title: 'Quality control', text: 'At the culture festival she had her picture taken with you at the 2-B photo studio. You both blinked. She kept it.', weight: 3, album: true, face: 'happy' } } },
     ] }] },
-    { fx: { met: true } },
     { show: null },
+    N('At four o\'clock the student council announces the visitor vote for the best class booth.'),
+    { card: (run) => boothCard(run) },
+    { if: { fn: (run) => run.flags.booth_rank === 1 }, then: [
+      N('"...and the Best Booth award goes to... class 2-B!" Your class screams. Somebody throws a paper streamer at you.'),
+      { fx: { rep: 6, stat: { con: 2 }, mem: { id: 'best_booth', cat: 'moment', title: 'Best Booth', text: 'Class 2-B won the Best Booth award at the culture festival.', weight: 3, album: true, face: 'happy' } } },
+    ], else: [{ if: { fn: (run) => run.flags.booth_rank <= 3 }, then: [N('Third place or better. Not bad for six days of cardboard.'), { fx: { rep: 3 } }], else: [N('Class 2-B doesn\'t place. The class rep declares it "a moral victory".')] }] },
+    { fx: { met: true } },
   ] },
   { id: 'bonfire', phase: 'slot_start', day: FEST, slot: 2, prio: 82, bg: 'schoolyard', lines: [
     { bg: 'schoolyard' },
@@ -176,6 +193,91 @@ const festEvents = [
       ] },
     ] },
     { show: null },
+  ] },
+];
+
+function boothCard(run) {
+  const booth = run.flags.booth_cafe ? 'cafe' : run.flags.booth_haunted ? 'haunted' : 'photo';
+  const skill = booth === 'cafe' ? effStat(run, 'cha') : booth === 'haunted' ? (effStat(run, 'cre') + effStat(run, 'fit')) / 2 : effStat(run, 'cre');
+  const r = streamFor(run.seed, 'booth');
+  const luck = Math.round(r.next() * 30);
+  const score = Math.round(skill * 0.7 + luck);
+  const rank = score >= 60 ? 1 : score >= 48 ? 2 : score >= 38 ? 3 : score >= 28 ? 5 : 7;
+  run.flags.booth_rank = rank;
+  return { title: 'Culture Festival', sub: booth === 'cafe' ? 'Class 2-B: Maid & Butler Café' : booth === 'haunted' ? 'Class 2-B: Haunted House' : 'Class 2-B: Photo Studio',
+    rows: [{ label: 'Your effort', value: Math.round(skill * 0.7), max: 70 }, { label: 'Crowd luck', value: luck, max: 30 }, { label: 'Visitors', value: 60 + score * 5, max: 560, show: String(60 + score * 5) }],
+    total: { label: 'Booth ranking', show: ['{0} of {1}', rank, 8] } };
+}
+
+// ---- Sports Day: pick your event, your stats and some luck decide the place, she cheers (or laughs)
+const SPORTS = {
+  sprint: { name: '100m sprint', score: (run) => effStat(run, 'fit') },
+  bread: { name: 'Bread-eating race', score: (run) => (effStat(run, 'fit') + effStat(run, 'cha')) / 2, luck: 40 },
+  borrow: { name: 'Borrowing race', score: (run) => effStat(run, 'cha') },
+  relay: { name: 'Class relay (anchor)', score: (run) => (effStat(run, 'fit') * 2 + effStat(run, 'con')) / 3 },
+};
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+function sportsCard(run) {
+  const ev = SPORTS[run.flags.sports_event] || SPORTS.sprint;
+  const r = streamFor(run.seed, 'sports', run.flags.sports_event);
+  const luck = Math.round(r.next() * (ev.luck || 25));
+  const bonus = run.flags.borrow_hinode ? 8 : 0;
+  const perf = Math.round(ev.score(run) * 0.75 + luck + bonus);
+  const place = perf >= 62 ? 1 : perf >= 50 ? 2 : perf >= 40 ? 3 : perf >= 30 ? 4 : perf >= 20 ? 5 : 6;
+  run.flags.sports_place = place;
+  const rows = [{ label: 'Your form', value: Math.round(ev.score(run) * 0.75), max: 75 }, { label: 'Luck', value: luck, max: ev.luck || 25 }];
+  if (bonus) rows.push({ label: 'Running with Hinode', value: bonus, max: 10 });
+  if (run.flags.sports_event === 'sprint') rows.push({ label: 'Time', value: 0, max: 1, show: (11.4 + Math.max(0, 80 - perf) * 0.05).toFixed(2) + 's' });
+  return { title: 'Sports Day', sub: ev.name, rows, total: { label: 'Place', show: ['{0} of {1}', ORD[place - 1], 6] } };
+}
+const pickEvent = (id) => ({ call: (run) => { run.flags.sports_event = id; } });
+
+const sportsEvents = [
+  { id: 'sports_day', phase: 'slot_start', day: nthWeekday(10, 1, 6), slot: 0, prio: 70, bg: 'schoolyard', lines: [
+    { bg: 'schoolyard' },
+    N('Sports Day. The whole school is out on the field, split into the red team and the white team. Flags snap in the wind.'),
+    { show: 'cheer' },
+    H('{JR}! Which event are you in? I\'m watching from the third-years\' tent, so don\'t embarrass me!', 'excited', 'exclaim'),
+    N('The PE teacher is holding the sign-up sheet. Which event do you enter?'),
+    { choice: [
+      { t: 'The 100m sprint. (FIT)', fixed: 'good', noAp: true, fx: pickEvent('sprint') },
+      { t: 'The bread-eating race. (FIT + CHA, lots of luck)', fixed: 'good', noAp: true, fx: pickEvent('bread') },
+      { t: 'The borrowing race. (CHA)', fixed: 'good', noAp: true, fx: pickEvent('borrow') },
+      { t: 'Anchor in the class relay. (FIT + CON)', fixed: 'good', noAp: true, fx: pickEvent('relay') },
+    ] },
+    { show: null },
+    { if: { fn: (run) => run.flags.sports_event === 'borrow' }, then: [
+      N('Bang. You sprint to the table and flip a card. It says: "Someone you like."'),
+      { choice: [
+        { t: 'Run to the third-years\' tent and grab Hinode.', tone: 'flirt', fx: { flag: 'borrow_hinode' }, r: {
+          great: [{ show: 'stand_happy' }, H('Me?! What does the card say? ...Don\'t tell me. Just RUN!', 'blush', 'heart'), N('You cross the line together, hand in hand. The announcer reads your card aloud. The whole school cheers. She is the colour of a tomato.')],
+          default: [{ show: 'stand_front2' }, H('Eh? Me? Okay, okay, I\'m coming!', 'surprised', 'exclaim'), N('She runs with you. When the announcer reads your card out loud, she covers her face.')] } },
+        { t: 'Grab the PE teacher.', tone: 'joke', r: { default: [N('The PE teacher is surprisingly fast. The announcer reads your card. The teacher is deeply moved.'), { show: 'stand_happy' }, H('AHAHAHA! I can\'t breathe!', 'happy')] } },
+      ] },
+      { show: null },
+    ], else: [N('On your marks... get set...'), N('BANG.')] },
+    { card: (run) => sportsCard(run) },
+    { show: 'cheer' },
+    { if: { fn: (run) => run.flags.sports_place === 1 }, then: [
+      { if: { fn: (run) => run.flags.sports_event === 'relay' }, then: [
+        N('You take the baton in third place. Your legs burn. You pass one runner. Then another. The tape breaks against your chest.'),
+        H('YOU DID IT! That\'s my junior! — I mean, that\'s a junior! A junior I know!', 'wink_heart', 'excite_marks'),
+        { fx: { ap: 18, rep: 8, stat: { con: 3 }, mem: { id: 'relay_win', cat: 'moment', title: 'Sports Day anchor', text: 'You won the relay. She screamed "That\'s my junior!" in front of the whole school.', weight: 4, album: true, face: 'excited' } } },
+      ], else: [
+        H('FIRST PLACE! {JR}! Did everyone see that? That\'s my junior!', 'excited', 'excite_marks'),
+        { fx: { ap: 14, rep: 6, stat: { con: 2 }, mem: { id: 'sports_win', cat: 'moment', title: 'Sports Day winner', text: 'You won your event at Sports Day. She cheered louder than anyone.', weight: 3, album: true, face: 'excited' } } },
+      ] },
+    ], else: [{ if: { fn: (run) => run.flags.sports_place <= 3 }, then: [
+      H('A medal place! Not bad, {jr}. I\'m buying you a sports drink.', 'happy', 'note'),
+      { fx: { ap: 8, rep: 4, stat: { con: 1 } } },
+    ], else: [
+      N('You give it everything. It is not enough. You finish wheezing, well behind.'),
+      H('Ahaha! You were so red! ...You did your best, though. I saw.', 'neutral'),
+      { fx: { ap: 4, rep: 1, mem: { id: 'relay_lose', cat: 'moment', title: 'Sports Day', text: 'You didn\'t win your event at Sports Day. She said she saw you give it your all.', weight: 2 } } },
+    ] }] },
+    { if: { flag: 'borrow_hinode' }, then: [{ fx: { ap: 8, mem: { id: 'borrow_race', cat: 'moment', title: 'Someone you like', text: 'In the borrowing race your card said "someone you like". You ran to her.', weight: 4, album: true, face: 'blush' } } }] },
+    { show: null },
+    { fx: { met: true, energy: -15 } },
   ] },
 ];
 
@@ -245,4 +347,4 @@ const holidayEvents = [
   ] },
 ];
 
-export const SCHOOL_EVENTS = [...examEvents, ...festEvents, ...holidayEvents];
+export const SCHOOL_EVENTS = [...examEvents, ...festEvents, ...sportsEvents, ...holidayEvents];

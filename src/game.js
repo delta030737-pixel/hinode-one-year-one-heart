@@ -20,10 +20,11 @@ import { ENDINGS, determineEnding, endingFor, topStat, MARRIAGE_VARIANTS } from 
 import { dailyOpportunities, OPPORTUNITIES } from './roguelite.js';
 import { writeDiary } from './diary.js';
 import { SCHOOL_EVENTS } from './content/school_events.js';
+import { inviteChoice, DATE_EVENT, NUMBER_EVENT } from './content/dates.js';
 import { ZO_EVENTS, ZO_TALKS, HZ_TALKS } from './content/zo_events.js';
 import { ensureZo, zoLocation, zoAt, zoSlotTick, zoDayEnd, changeZo, zoMemory, ZO_MOODS, zoImpression, zoStatus, rivalryLabel } from './zo.js';
 
-const ALL_EVENTS = [...EVENTS, ...SCHOOL_EVENTS, ...ZO_EVENTS];
+const ALL_EVENTS = [...EVENTS, ...SCHOOL_EVENTS, DATE_EVENT, NUMBER_EVENT, ...ZO_EVENTS];
 const ALL_TALKS = [...TALKS, ...HZ_TALKS];
 
 const SHORT_SLOT = ['Morning', 'Afternoon', 'After School'];
@@ -727,6 +728,7 @@ export class Game {
         { t: 'Listen to her talk about her day.', tone: 'support', r: { default: [N('You listen for an hour. You couldn\'t repeat most of it. You loved every minute.')] } },
         { t: 'Tell her something that made you think of her.', tone: 'sincere', r: { default: [H('...You think about me when I\'m not around? ...Me too.', 'blush', 'heart')] } },
         { t: 'Whisper "good night, senpai" and hang up.', tone: 'tease', r: { great: [N('Thirty seconds later: "YOU CAN\'T JUST DO THAT 😤😳"')], bad: [N('A text: "rude."')] } },
+        ...[inviteChoice(run)].filter(Boolean),
       ] },
     ];
     run.energy -= 3;

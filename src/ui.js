@@ -868,6 +868,28 @@ export class UI {
     el.querySelector('b').textContent = title; $('#stage').appendChild(el); this.audio.sfx('select');
     setTimeout(() => el.remove(), 2600);
   }
+  // TokiMemo-style result panel (exam scores, race results, date impressions). Click / Enter / Space to continue.
+  showCard(card, fast = false) {
+    const tx = (x) => (Array.isArray(x) ? Tf(...x) : T(String(x ?? '')));
+    const el = document.createElement('div'); el.className = 'result-card' + (card.kind ? ' rc-' + card.kind : '');
+    const rows = (card.rows || []).map((r) => {
+      const v = Number(r.value) || 0; const pct = Math.max(0, Math.min(100, (Math.abs(v) / (r.max || 100)) * 100));
+      const shown = r.show != null ? tx(r.show) : (v > 0 && card.signed ? '+' : '') + v;
+      return `<div class="rc-row${v < 0 ? ' neg' : ''}"><span class="rc-l">${E(tx(r.label))}</span><span class="rc-bar"><i style="--w:${pct}%"></i></span><b class="rc-v">${E(shown)}</b></div>`;
+    }).join('');
+    const hearts = card.hearts != null ? `<div class="rc-hearts">${[0, 1, 2, 3, 4].map((i) => `<span class="${i < card.hearts ? 'on' : ''}" style="--d:${0.5 + i * 0.12}s">♥</span>`).join('')}</div>` : '';
+    const total = card.total ? `<div class="rc-total"><span>${E(tx(card.total.label))}</span><b>${E(card.total.show != null ? tx(card.total.show) : String(card.total.value) + (card.total.max ? ' / ' + card.total.max : ''))}</b></div>` : '';
+    el.innerHTML = `<div class="rc-box"><div class="rc-title">${E(tx(card.title))}</div>${card.sub ? `<div class="rc-sub">${E(tx(card.sub))}</div>` : ''}
+      <div class="rc-rows">${rows}</div>${total}${hearts}${card.verdict ? `<div class="rc-verdict">${E(tx(card.verdict))}</div>` : ''}<div class="rc-next">▶ ${E(T('Continue'))}</div></div>`;
+    $('#stage').appendChild(el); this.audio.sfx('select');
+    requestAnimationFrame(() => el.classList.add('in'));
+    return new Promise((resolve) => {
+      let ready = false; setTimeout(() => { ready = true; }, fast ? 150 : 900);
+      const done = (e) => { if (!ready) return; if (e.type === 'keydown' && !['Enter', ' ', 'z', 'Z'].includes(e.key)) return; e.preventDefault?.(); window.removeEventListener('keydown', done); el.remove(); this.audio.sfx('select'); resolve(); };
+      el.addEventListener('click', done); window.addEventListener('keydown', done);
+      if (fast) setTimeout(() => { ready = true; done({ type: 'click' }); }, 500);
+    });
+  }
   toast(text, cls = '') { const el = document.createElement('div'); el.className = 'toast ' + cls; el.innerHTML = `<span class="toast-title">Notification</span><span class="toast-text"></span>`; el.querySelector('.toast-text').textContent = text; $('#toasts').appendChild(el); setTimeout(() => el.remove(), 3200); }
   async fade(on) { $('#fade').classList.toggle('on', on); await wait(on ? 380 : 250); }
 }

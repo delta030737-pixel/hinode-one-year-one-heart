@@ -536,7 +536,7 @@ export const TALKS = [
     { cg: null },
     { fx: { mem: { id: 'desk_nap', cat: 'moment', title: 'After school', text: 'You found her napping on a desk after everyone left. "Stay a minute?"', weight: 4, album: true, face: 'shy', cg: 'desk_nap' } } },
   ] },
-  { id: 's2_phone_number', w: 3, once: true, when: { stage: 2 }, lines: [
+  { id: 's2_phone_number', w: 3, once: true, when: { stage: 2, notFlag: 'has_number' }, lines: [
     H('Hey, give me your phone. ...There. Now you have my number.', 'blush'),
     H('Don\'t spam me. ...But you can call. Sometimes. If you want.', 'blush', 'drops'),
     { fx: { flag: 'has_number', mem: { id: 'phone_number', cat: 'first', title: 'Her number', text: 'She typed her number into your phone herself. "Don\'t spam me."', weight: 3 } } },
